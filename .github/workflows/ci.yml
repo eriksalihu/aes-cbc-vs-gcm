@@ -38,3 +38,5 @@ jobs:
         run: ruff check .
       - name: Test
         run: pytest -q
+      - name: Run security demos
+        run: python -m aes_compare demo all
