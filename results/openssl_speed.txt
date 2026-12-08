@@ -1,0 +1,6 @@
+openssl speed, 16 KiB buffers, numbers in 1000s of bytes/s (native C, no Python overhead)
+OpenSSL 3.5.5 27 Jan 2026 (Library: OpenSSL 3.5.5 27 Jan 2026)
+AES-128-CBC    1199093.66k
+AES-256-CBC     871006.21k
+AES-128-GCM    4011180.03k
+AES-256-GCM    3733291.01k
