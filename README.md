@@ -10,8 +10,8 @@ English | [Shqip](README.sq.md)
 [![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-3776AB)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-This repository is the practical part of a university project. It implements AES-CBC,
-AES-CBC + HMAC-SHA256 (Encrypt-then-MAC) and AES-GCM on top of
+This repository is the practical part of a university project for the Cryptography course at
+UBT. It implements AES-CBC, AES-CBC + HMAC-SHA256 (Encrypt-then-MAC) and AES-GCM on top of
 [pyca/cryptography](https://cryptography.io/), rebuilds the CBC and GCM modes from scratch for
 teaching, attacks the weak constructions with reproducible demos, and benchmarks all of them
 in GitHub Actions. Every number below comes from a CI run linked in the text.
@@ -201,9 +201,12 @@ assert scheme.decrypt(blob, aad=header) == b"grade: A"
   official test vector and agree with the library on 128 random inputs each.
 - **A fair benchmark.** The CBC wrapper pads only the final block and joins IV, ciphertext and
   tag in a single copy, so the comparison measures the modes rather than avoidable Python copies.
-- **Static analysis.** CI runs Semgrep's `p/python` ruleset. The two intentionally
-  unauthenticated CBC calls in `cbc.py` are annotated inline with `# nosemgrep` and a reason;
-  no rule is disabled globally.
+- **Static analysis.** The [Security workflow](.github/workflows/security.yml) runs Semgrep's
+  `p/python` ruleset and CodeQL's `security-extended` queries on every push. The two
+  intentionally unauthenticated CBC calls in `cbc.py` are annotated inline with `# nosemgrep`
+  and a reason, and no rule is disabled globally. CodeQL flagged the two ECB calls that form the
+  single-block AES primitive in `educational/cbc_scratch.py`; both alerts were reviewed and
+  dismissed as "won't fix" with that reason.
 
 ## Methodology
 
@@ -561,4 +564,8 @@ Business and Technology.
 [Portfolio](https://eriksalihu.framer.website)
 
 Practical part of the project *Implementimi dhe Krahasimi Praktik i AES-CBC dhe AES-GCM*.
+
+- **Course:** Cryptography
+- **Lecturer:** Prof.Asoc.Dr.sc. Elissa MOLLAKUQE (post. PhD in Cryptography)
+
 Released under the [MIT License](LICENSE).
