@@ -10,17 +10,17 @@ Examples::
 from __future__ import annotations
 
 import argparse
-import importlib
 import sys
 from collections.abc import Sequence
 
 from . import __version__
+from .demos import bit_flipping, nonce_reuse, padding_oracle, tamper_matrix
 
 DEMOS = {
-    "bit-flipping": "bit_flipping",
-    "padding-oracle": "padding_oracle",
-    "nonce-reuse": "nonce_reuse",
-    "tamper-matrix": "tamper_matrix",
+    "bit-flipping": bit_flipping.main,
+    "padding-oracle": padding_oracle.main,
+    "nonce-reuse": nonce_reuse.main,
+    "tamper-matrix": tamper_matrix.main,
 }
 DEFAULT_SIZES = "64,1024,16384,262144,1048576,16777216"
 
@@ -100,7 +100,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         for i, name in enumerate(names):
             if i:
                 print()
-            importlib.import_module(f".demos.{DEMOS[name]}", __package__).main()
+            DEMOS[name]()
     return 0
 
 
