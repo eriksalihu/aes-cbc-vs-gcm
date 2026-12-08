@@ -87,6 +87,8 @@ def _encrypt(algorithm: algorithms.AES, iv: bytes, data: bytes, *, pad: bool) ->
     first. Returning chunks lets the caller join IV, ciphertext and tag with a
     single copy.
     """
+    # Deliberately unauthenticated: AesCbc is the comparison baseline; AesCbcHmac adds the MAC.
+    # nosemgrep: crypto-mode-without-authentication
     encryptor = Cipher(algorithm, modes.CBC(iv)).encryptor()
     if not pad:
         if len(data) % BLOCK_SIZE:
@@ -107,6 +109,7 @@ def _decrypt(algorithm: algorithms.AES, iv: bytes, ciphertext: bytes, *, unpad: 
     """
     if len(ciphertext) % BLOCK_SIZE or (unpad and not len(ciphertext)):
         raise ValueError("ciphertext length must be a positive multiple of 16 bytes")
+    # nosemgrep: crypto-mode-without-authentication (the MAC, if any, is verified by the caller)
     decryptor = Cipher(algorithm, modes.CBC(iv)).decryptor()
     padded = decryptor.update(ciphertext) + decryptor.finalize()
     if not unpad:
