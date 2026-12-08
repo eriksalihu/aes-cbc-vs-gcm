@@ -10,8 +10,8 @@
 [![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-3776AB)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
-Ky repozitor është pjesa praktike e një projekti universitar. Ai implementon AES-CBC,
-AES-CBC + HMAC-SHA256 (Encrypt-then-MAC) dhe AES-GCM mbi bibliotekën
+Ky repozitor është pjesa praktike e një projekti universitar për lëndën Kriptografi në UBT. Ai
+implementon AES-CBC, AES-CBC + HMAC-SHA256 (Encrypt-then-MAC) dhe AES-GCM mbi bibliotekën
 [pyca/cryptography](https://cryptography.io/), i rindërton mënyrat CBC dhe GCM nga e para për
 qëllime mësimore, i sulmon konstruksionet e dobëta me demonstrime të riprodhueshme dhe i mat të
 gjitha në GitHub Actions. Çdo numër më poshtë vjen nga një ekzekutim i CI-së i lidhur në tekst.
@@ -211,9 +211,12 @@ assert scheme.decrypt(blob, aad=header) == b"grade: A"
 - **Matje e paanshme e performancës.** Mbështjellësi i CBC-së e mbush vetëm bllokun e fundit
   dhe i bashkon IV-në, tekstin e shifruar dhe etiketën me një kopjim të vetëm, që krahasimi të
   matë mënyrat dhe jo kopjime të panevojshme në Python.
-- **Analizë statike.** CI ekzekuton grupin e rregullave `p/python` të Semgrep. Dy thirrjet CBC
-  qëllimisht të paautentikuara në `cbc.py` janë shënuar në rresht me `# nosemgrep` dhe një
-  arsye; asnjë rregull nuk është çaktivizuar globalisht.
+- **Analizë statike.** [Workflow-i Security](.github/workflows/security.yml) ekzekuton në çdo
+  push grupin e rregullave `p/python` të Semgrep dhe pyetjet `security-extended` të CodeQL. Dy
+  thirrjet CBC qëllimisht të paautentikuara në `cbc.py` janë shënuar në rresht me `# nosemgrep`
+  dhe një arsye, dhe asnjë rregull nuk është çaktivizuar globalisht. CodeQL shënoi dy thirrjet
+  ECB që përbëjnë primitivin AES për një bllok të vetëm në `educational/cbc_scratch.py`; të dy
+  sinjalizimet u shqyrtuan dhe u mbyllën me arsyen "won't fix" për këtë shkak.
 
 ## Metodologjia
 
@@ -586,4 +589,8 @@ Kibernetike), UBT – University for Business and Technology.
 [Portfolio](https://eriksalihu.framer.website)
 
 Pjesa praktike e projektit *Implementimi dhe Krahasimi Praktik i AES-CBC dhe AES-GCM*.
+
+- **Lënda:** Kriptografi
+- **Ligjëruese:** Prof.Asoc.Dr.sc. Elissa MOLLAKUQE (post. PhD në Kriptografi)
+
 Publikuar me [licencën MIT](LICENSE).
