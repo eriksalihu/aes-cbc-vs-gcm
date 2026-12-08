@@ -1,0 +1,71 @@
+name: Benchmark
+
+on:
+  workflow_dispatch:
+    inputs:
+      sizes:
+        description: "Comma-separated message sizes in bytes"
+        default: "64,1024,16384,262144,1048576,16777216"
+      repeats:
+        description: "Timed samples per case"
+        default: "7"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: benchmark
+  cancel-in-progress: false
+
+jobs:
+  benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - name: Install
+        run: pip install -e .
+      - name: Run benchmark
+        env:
+          SIZES: ${{ inputs.sizes }}
+          REPEATS: ${{ inputs.repeats }}
+        run: python -m aes_compare bench --sizes "$SIZES" --repeats "$REPEATS" --out results
+      - name: Plot
+        run: python -m aes_compare plot --csv results/benchmark.csv --out results
+      - name: Native OpenSSL baseline (optional)
+        continue-on-error: true
+        run: |
+          {
+            echo "openssl speed, 16 KiB buffers, numbers in 1000s of bytes/s (native C, no Python overhead)"
+            openssl version
+            for c in aes-128-cbc aes-256-cbc aes-128-gcm aes-256-gcm; do
+              openssl speed -seconds 1 -bytes 16384 -evp "$c" 2>/dev/null | tail -n 1
+            done
+          } > results/openssl_speed.txt
+      - name: Job summary
+        run: |
+          cat results/benchmark.md >> "$GITHUB_STEP_SUMMARY"
+          if [ -f results/openssl_speed.txt ]; then
+            { echo; echo '<pre>'; cat results/openssl_speed.txt; echo '</pre>'; } >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: benchmark-results-${{ github.run_number }}
+          path: results/
+      - name: Commit results to the repository
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add results
+          if git diff --cached --quiet; then
+            echo "No changes to commit"
+          else
+            git commit -m "chore(results): update benchmark results [skip ci]"
+            git pull --rebase
+            git push
+          fi
