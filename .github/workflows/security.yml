@@ -1,0 +1,33 @@
+name: Security
+
+# Static analysis with Semgrep's p/python ruleset. Findings in deliberately
+# insecure educational code are marked inline with "# nosemgrep: <rule-id>"
+# and a reason; no rule is disabled globally.
+# CodeQL (github/codeql-action, languages: python, queries: security-extended)
+# is not included yet: on GitHub Free/Pro, code scanning works only on public
+# repositories. Add it when the repository is made public.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  semgrep:
+    name: Semgrep (p/python)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.13"
+      - name: Install Semgrep
+        run: python -m pip install semgrep
+      - name: Scan with the p/python ruleset
+        run: semgrep scan --config p/python --error --metrics=off
