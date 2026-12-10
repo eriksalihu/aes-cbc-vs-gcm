@@ -1,0 +1,80 @@
+{
+  "_source": "Copied from README.md: 'The two runs side by side' and hypotheses H1, H2, H4 and H6. Run 1's own files are in its job summary and uploaded artifact, not in results/.",
+  "run_id": "48172185462",
+  "url": "https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/runs/48172185462",
+  "cpu_model": "AMD EPYC 7763",
+  "rows": [
+    {
+      "variant": "AES-128-GCM",
+      "op": "encrypt",
+      "size_bytes": 1048576,
+      "unit": "MiB/s",
+      "value": 3279.4
+    },
+    {
+      "variant": "AES-128-CBC",
+      "op": "encrypt",
+      "size_bytes": 1048576,
+      "unit": "MiB/s",
+      "value": 1012.1
+    },
+    {
+      "variant": "AES-128-CBC",
+      "op": "decrypt",
+      "size_bytes": 1048576,
+      "unit": "MiB/s",
+      "value": 5151.1
+    },
+    {
+      "variant": "AES-128-CBC-HMAC-SHA256",
+      "op": "encrypt",
+      "size_bytes": 1048576,
+      "unit": "MiB/s",
+      "value": 588.2
+    },
+    {
+      "variant": "AES-128-GCM",
+      "op": "decrypt",
+      "size_bytes": 1048576,
+      "unit": "MiB/s",
+      "value": 3697.5
+    },
+    {
+      "variant": "AES-128-GCM",
+      "op": "encrypt",
+      "size_bytes": 64,
+      "unit": "µs",
+      "value": 1.08
+    },
+    {
+      "variant": "AES-128-CBC",
+      "op": "encrypt",
+      "size_bytes": 64,
+      "unit": "µs",
+      "value": 7.44
+    }
+  ],
+  "hypotheses": {
+    "H1_gcm_vs_cbc_encrypt": {
+      "1 MiB": [
+        3.2,
+        4.2
+      ],
+      "16 MiB": [
+        3.0,
+        3.7
+      ],
+      "_order": "[AES-128, AES-256]"
+    },
+    "H2_cbc_decrypt_vs_encrypt_1MiB": [
+      5.1,
+      5.5
+    ],
+    "H4_aes256_vs_aes128_encrypt_1MiB": {
+      "CBC": 0.731,
+      "GCM": 0.943
+    },
+    "H4_gcm_encrypt_64B_aes256_vs_aes128": 0.989,
+    "H6_python_vs_openssl_speed_16KiB": "60-73%"
+  }
+}
