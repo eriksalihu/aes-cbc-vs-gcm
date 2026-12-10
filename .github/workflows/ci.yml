@@ -40,3 +40,17 @@ jobs:
         run: pytest -q
       - name: Run security demos
         run: python -m aes_compare demo all
+
+  web:
+    name: Site tests (Node LTS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: Test the browser code (official vectors, Python interop, demos)
+        working-directory: web
+        run: node --test
