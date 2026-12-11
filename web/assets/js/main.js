@@ -11,6 +11,7 @@ const hasCrypto = Boolean(globalThis.crypto?.subtle) && window.isSecureContext;
 const SECTIONS = {
   benchmark: () => import('./explorer.js'),
   attacks: () => import('./attack-lab.js'),
+  lab: () => import('./lab.js'),
 };
 // Sections that need WebCrypto; without it they show a notice instead (the benchmark charts still load).
 const NEEDS_CRYPTO = new Set(['attacks', 'lab', 'playground', 'measure']);
