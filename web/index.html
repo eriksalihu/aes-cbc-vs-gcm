@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="en" data-lang="en" data-theme="system">
+  <head>
+    <meta charset="utf-8">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: https://github.com; connect-src 'self'; worker-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'; upgrade-insecure-requests; require-trusted-types-for 'script'; trusted-types aes-compare-worker">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="referrer" content="strict-origin-when-cross-origin">
+    <title>AES-CBC vs AES-GCM: practical implementation and comparison</title>
+    <meta name="description" content="Interactive companion to a UBT Cryptography project: AES-CBC, AES-CBC-HMAC and AES-GCM benchmarks, live attacks and step-through modes in your browser.">
+    <link rel="canonical" href="https://eriksalihu.github.io/aes-cbc-vs-gcm/">
+    <link rel="alternate" hreflang="en" href="https://eriksalihu.github.io/aes-cbc-vs-gcm/?lang=en">
+    <link rel="alternate" hreflang="sq" href="https://eriksalihu.github.io/aes-cbc-vs-gcm/?lang=sq">
+    <link rel="alternate" hreflang="x-default" href="https://eriksalihu.github.io/aes-cbc-vs-gcm/">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://eriksalihu.github.io/aes-cbc-vs-gcm/">
+    <meta property="og:title" content="AES-CBC vs AES-GCM: practical implementation and comparison">
+    <meta property="og:description" content="Benchmarks from CI, the padding oracle and three more attacks live in your browser, and a step-through of CBC and GCM. English and Albanian.">
+    <meta property="og:image" content="https://eriksalihu.github.io/aes-cbc-vs-gcm/data/throughput_encrypt.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="750">
+    <meta property="og:image:alt" content="Encryption throughput by message size for AES-CBC, AES-CBC-HMAC-SHA256 and AES-GCM">
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="theme-color" content="#f7f7f4" media="(prefers-color-scheme: light)">
+    <meta name="theme-color" content="#0f1216" media="(prefers-color-scheme: dark)">
+    <link rel="icon" href="favicon.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="assets/css/site.css">
+    <script src="assets/js/theme-init.js"></script>
+    <script type="module" src="assets/js/main.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#main"><span data-l="en" lang="en">Skip to content</span><span data-l="sq" lang="sq">Kalo te përmbajtja</span></a>
+    <header class="site-header">
+      <div class="wrap">
+        <div class="bar">
+          <a class="brand" href="#overview">AES-CBC <span>vs</span> AES-GCM</a>
+          <div class="tools">
+            <div class="lang" role="group" aria-label="Language / Gjuha">
+              <button type="button" data-set-lang="en" lang="en" aria-pressed="true">EN</button>
+              <button type="button" data-set-lang="sq" lang="sq" aria-pressed="false">SQ</button>
+            </div>
+            <button type="button" class="icon-btn" id="theme-toggle" aria-label="Theme">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1zm0 1.5v11a5.5 5.5 0 0 1 0-11z"/></svg>
+              <span class="btn-label">Auto</span>
+            </button>
+            <a class="icon-btn" href="https://github.com/eriksalihu/aes-cbc-vs-gcm">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0a8 8 0 0 0-2.53 15.59c.4.07.55-.17.55-.38v-1.34c-2.23.48-2.7-1.07-2.7-1.07-.36-.92-.89-1.17-.89-1.17-.73-.5.06-.49.06-.49.8.06 1.23.83 1.23.83.72 1.22 1.87.87 2.33.66.07-.52.28-.87.5-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82a7.6 7.6 0 0 1 4 0c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.2c0 .21.15.46.55.38A8 8 0 0 0 8 0z"/></svg>
+              <span class="btn-label">GitHub</span>
+            </a>
+            <button type="button" class="icon-btn" id="nav-toggle" aria-expanded="false" aria-controls="site-nav" aria-label="Open the section menu">
+              <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h14v2H1zm0 4h14v2H1zm0 4h14v2H1z"/></svg>
+            </button>
+          </div>
+        </div>
+        <nav class="site-nav" id="site-nav" aria-label="Sections / Seksionet">
+          <ul>
+            <li><a href="#overview"><span data-l="en" lang="en">Overview</span><span data-l="sq" lang="sq">Përmbledhje</span></a></li>
+            <li><a href="#schemes"><span data-l="en" lang="en">Schemes</span><span data-l="sq" lang="sq">Skemat</span></a></li>
+            <li><a href="#modes"><span data-l="en" lang="en">Modes</span><span data-l="sq" lang="sq">Mënyrat</span></a></li>
+            <li><a href="#compare"><span data-l="en" lang="en">Compare</span><span data-l="sq" lang="sq">Krahasimi</span></a></li>
+            <li><a href="#benchmark"><span data-l="en" lang="en">Benchmark</span><span data-l="sq" lang="sq">Matja</span></a></li>
+            <li><a href="#attacks"><span data-l="en" lang="en">Attacks</span><span data-l="sq" lang="sq">Sulmet</span></a></li>
+            <li><a href="#lab"><span data-l="en" lang="en">Mode lab</span><span data-l="sq" lang="sq">Laboratori</span></a></li>
+            <li><a href="#playground"><span data-l="en" lang="en">Playground</span><span data-l="sq" lang="sq">Provat</span></a></li>
+            <li><a href="#verify"><span data-l="en" lang="en">Verify</span><span data-l="sq" lang="sq">Verifikimi</span></a></li>
+            <li><a href="#conclusions"><span data-l="en" lang="en">Conclusions</span><span data-l="sq" lang="sq">Përfundimet</span></a></li>
+            <li><a href="#references"><span data-l="en" lang="en">References</span><span data-l="sq" lang="sq">Referencat</span></a></li>
+            <li><a href="#about"><span data-l="en" lang="en">About</span><span data-l="sq" lang="sq">Rreth projektit</span></a></li>
+          </ul>
+        </nav>
+      </div>
+    </header>
+
+    <main id="main">
+      <section id="overview" aria-labelledby="overview-h">
+        <div class="wrap hero">
+          <div>
+            <p class="kicker"><span data-l="en" lang="en">UBT · Cryptography · practical part</span><span data-l="sq" lang="sq">UBT · Kriptografi · pjesa praktike</span></p>
+            <h1 id="overview-h"><span data-l="en" lang="en">AES-CBC vs AES-GCM: practical implementation and comparison</span><span data-l="sq" lang="sq">Implementimi dhe Krahasimi Praktik i AES-CBC dhe AES-GCM</span></h1>
+            <p class="alt-title"><span data-l="en" lang="sq">Implementimi dhe Krahasimi Praktik i AES-CBC dhe AES-GCM</span><span data-l="sq" lang="en">AES-CBC vs AES-GCM: practical implementation and comparison</span></p>
+            <p class="lead" data-l="en" lang="en">This site is the interactive companion to a university project for the Cryptography course at UBT. It runs the project’s AES-CBC, AES-CBC + HMAC-SHA256 (Encrypt-then-MAC) and AES-GCM in your browser with WebCrypto, reruns its four attacks live, steps through both modes block by block, and draws the benchmark that GitHub Actions measured. Every number on the page is computed from the repository’s <code>results/</code> files.</p>
+            <p class="lead" data-l="sq" lang="sq">Kjo faqe është shoqëruesi interaktiv i një projekti universitar për lëndën Kriptografi në UBT. Ajo ekzekuton AES-CBC, AES-CBC + HMAC-SHA256 (Encrypt-then-MAC) dhe AES-GCM të projektit në shfletuesin tuaj me WebCrypto, i përsërit live katër sulmet, i kalon të dyja mënyrat bllok pas blloku dhe vizaton matjen e performancës që bëri GitHub Actions. Çdo numër në faqe llogaritet nga skedarët <code>results/</code> të repozitorit. Numrat janë lënë në formatin anglez (presje për mijëshet, pikë për dhjetoret), njësoj si në skedarët e rezultateve.</p>
+            <p class="chip-line" id="selftest-chip" role="status" hidden></p>
+            <div class="stats" id="hero-stats" role="list" aria-label="Headline results / Rezultatet kryesore"></div>
+            <p class="foot" id="hero-foot"></p>
+            <div class="btn-row">
+              <a class="btn btn-primary" href="#attacks"><span data-l="en" lang="en">Run the attacks</span><span data-l="sq" lang="sq">Ekzekutoni sulmet</span></a>
+              <a class="btn" href="#benchmark"><span data-l="en" lang="en">Explore the benchmark</span><span data-l="sq" lang="sq">Eksploroni matjen e performancës</span></a>
+              <a class="btn" href="https://github.com/eriksalihu/aes-cbc-vs-gcm"><span data-l="en" lang="en">View the code</span><span data-l="sq" lang="sq">Shihni kodin</span></a>
+            </div>
+          </div>
+          <figure class="card" aria-labelledby="anatomy-h">
+            <h2 class="h-small" id="anatomy-h"><span data-l="en" lang="en">One message, three formats</span><span data-l="sq" lang="sq">Një mesazh, tri formate</span></h2>
+            <p class="small muted"><span data-l="en" lang="en">The bytes each scheme sends for the same plaintext, drawn to scale. Move the slider to see CBC’s padding sawtooth.</span><span data-l="sq" lang="sq">Bajtët që dërgon secila skemë për të njëjtin tekst të hapur, në shkallë. Lëvizni rrëshqitësin për të parë dhëmbët e sharrës së mbushjes në CBC.</span></p>
+            <div id="anatomy"></div>
+          </figure>
+        </div>
+      </section>
+
+      <section id="schemes" aria-labelledby="schemes-h">
+        <div class="wrap">
+          <h2 id="schemes-h"><span data-l="en" lang="en">The three schemes</span><span data-l="sq" lang="sq">Tri skemat</span></h2>
+          <p class="lead"><span data-l="en" lang="en">The same three classes as the Python package, with the same byte formats, ported to WebCrypto for this page.</span><span data-l="sq" lang="sq">Të njëjtat tri klasa si në paketën Python, me të njëjtat formate bajtësh, të përkthyera në WebCrypto për këtë faqe.</span></p>
+          <div class="grid-3">
+            <article class="card scheme cbc">
+              <h3>AES-CBC (PKCS#7)</h3>
+              <p class="fmt-line">iv (16) ‖ ciphertext (padded)</p>
+              <dl>
+                <dt><span data-l="en" lang="en">Guarantees</span><span data-l="sq" lang="sq">Garancitë</span></dt><dd><span data-l="en" lang="en">Confidentiality only</span><span data-l="sq" lang="sq">Vetëm konfidencialitet</span></dd>
+                <dt><span data-l="en" lang="en">Bytes added</span><span data-l="sq" lang="sq">Bajtë shtesë</span></dt><dd><span data-l="en" lang="en">16-byte IV + 1–16 bytes of padding</span><span data-l="sq" lang="sq">IV 16 bajtë + 1–16 bajtë mbushje</span></dd>
+                <dt><span data-l="en" lang="en">Python class</span><span data-l="sq" lang="sq">Klasa Python</span></dt><dd><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/blob/main/src/aes_compare/cbc.py"><code>AesCbc</code> · cbc.py</a></dd>
+              </dl>
+            </article>
+            <article class="card scheme hmac">
+              <h3>AES-CBC + HMAC-SHA256</h3>
+              <p class="fmt-line">iv (16) ‖ ciphertext (padded) ‖ tag (32)</p>
+              <dl>
+                <dt><span data-l="en" lang="en">Guarantees</span><span data-l="sq" lang="sq">Garancitë</span></dt><dd><span data-l="en" lang="en">Confidentiality, integrity and authenticity (Encrypt-then-MAC); associated data supported</span><span data-l="sq" lang="sq">Konfidencialitet, integritet dhe autenticitet (Encrypt-then-MAC); mbështet të dhëna shoqëruese</span></dd>
+                <dt><span data-l="en" lang="en">Bytes added</span><span data-l="sq" lang="sq">Bajtë shtesë</span></dt><dd><span data-l="en" lang="en">16-byte IV + 1–16 bytes of padding + 32-byte tag</span><span data-l="sq" lang="sq">IV 16 bajtë + 1–16 bajtë mbushje + etiketë 32 bajtë</span></dd>
+                <dt><span data-l="en" lang="en">Python class</span><span data-l="sq" lang="sq">Klasa Python</span></dt><dd><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/blob/main/src/aes_compare/cbc.py"><code>AesCbcHmac</code> · cbc.py</a></dd>
+              </dl>
+            </article>
+            <article class="card scheme gcm">
+              <h3>AES-GCM</h3>
+              <p class="fmt-line">nonce (12) ‖ ciphertext ‖ tag (16)</p>
+              <dl>
+                <dt><span data-l="en" lang="en">Guarantees</span><span data-l="sq" lang="sq">Garancitë</span></dt><dd><span data-l="en" lang="en">Authenticated encryption with associated data (AEAD)</span><span data-l="sq" lang="sq">Enkriptim i autentikuar me të dhëna shoqëruese (AEAD)</span></dd>
+                <dt><span data-l="en" lang="en">Bytes added</span><span data-l="sq" lang="sq">Bajtë shtesë</span></dt><dd><span data-l="en" lang="en">12-byte nonce + 16-byte tag, no padding</span><span data-l="sq" lang="sq">Nonce 12 bajtë + etiketë 16 bajtë, pa mbushje</span></dd>
+                <dt><span data-l="en" lang="en">Python class</span><span data-l="sq" lang="sq">Klasa Python</span></dt><dd><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/blob/main/src/aes_compare/gcm.py"><code>AesGcm</code> · gcm.py</a></dd>
+              </dl>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="modes" aria-labelledby="modes-h">
+        <div class="wrap">
+          <h2 id="modes-h"><span data-l="en" lang="en">How the modes work</span><span data-l="sq" lang="sq">Si funksionojnë mënyrat</span></h2>
+          <div class="grid-2">
+            <div class="prose"><div data-l="en" lang="en"><h3>AES in brief</h3><p>AES [<a href="#ref-1">1</a>] is a block cipher: it maps one 128-bit block to another under a 128-, 192- or 256-bit key, using 10, 12 or 14 rounds. On its own it encrypts exactly one block. A <strong>mode of operation</strong> defines how longer messages are encrypted, and the mode decides most of the security properties. Modern x86 CPUs run AES rounds in hardware (AES-NI), so the mode, not the cipher, usually decides the speed as well.</p></div>
+<div data-l="sq" lang="sq"><h3>AES shkurtimisht</h3><p>AES [<a href="#ref-sq-1">1</a>] është një shifër me blloqe: ai e shndërron një bllok 128-bitësh në një tjetër nën një çelës 128-, 192- ose 256-bitësh, me 10, 12 ose 14 raunde. Vetë AES-i enkripton (shifron) saktësisht një bllok. Një <strong>mënyrë operimi e shifrës me blloqe</strong> përcakton si enkriptohen mesazhet më të gjata, dhe pikërisht mënyra vendos shumicën e vetive të sigurisë. Procesorët modernë x86 i ekzekutojnë raundet e AES-it në harduer (AES-NI), prandaj zakonisht edhe shpejtësinë e vendos mënyra, jo shifra.</p></div></div>
+            <div class="prose"><div data-l="en" lang="en"><h3>AEAD</h3><p>Authenticated encryption with associated data (AEAD, RFC 5116 [<a href="#ref-5">5</a>]) protects the plaintext's confidentiality and the integrity and authenticity of both the plaintext and some unencrypted associated data, such as a header. Decryption either returns exactly the original plaintext or fails. GCM is an AEAD mode by design. CBC becomes one only when it is combined with a MAC in the Encrypt-then-MAC order, the generic composition that Bellare and Namprempre proved secure [<a href="#ref-10">10</a>].</p></div>
+<div data-l="sq" lang="sq"><h3>AEAD</h3><p>Enkriptimi i autentikuar me të dhëna shoqëruese (AEAD, RFC 5116 [<a href="#ref-sq-5">5</a>]) mbron konfidencialitetin e tekstit të hapur, si dhe integritetin dhe autenticitetin e tekstit të hapur dhe të disa të dhënave shoqëruese të pashifruara, p.sh. një header. Dekriptimi ose kthen saktësisht tekstin origjinal, ose dështon. GCM është mënyrë AEAD që nga projektimi. CBC bëhet e tillë vetëm kur kombinohet me një MAC sipas renditjes Encrypt-then-MAC, përbërja e përgjithshme që Bellare dhe Namprempre e vërtetuan si të sigurt [<a href="#ref-sq-10">10</a>].</p></div></div>
+          </div>
+          <div class="grid-2 modes-cards">
+            <article class="card">
+              <div data-l="en" lang="en"><h3>CBC: Cipher Block Chaining</h3><p>CBC [<a href="#ref-2">2</a>] XORs each plaintext block with the previous ciphertext block before encrypting it. The first block uses a random, unpredictable IV, and the message is padded to a multiple of 16 bytes (PKCS#7).</p>
+<svg class="diagram" viewBox="0 0 640 268" role="img" aria-label="CBC encryption: each plaintext block is XORed with the previous ciphertext block (the IV for the first) and then encrypted with AES under key K." data-l="en" lang="en"><defs><marker id="ah-cbc-en" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs><rect x="4" y="74" width="128" height="52" rx="6" class="box box-iv"/><text x="68.0" y="96.5" text-anchor="middle">IV (16 bytes,</text><text x="68.0" y="112.5" text-anchor="middle">random)</text><rect x="145" y="16" width="140" height="36" rx="6" class="box"/><text x="215.0" y="38.5" text-anchor="middle">P1</text><circle cx="215" cy="100" r="14" class="xor"/><path d="M201 100H229M215 86V114" class="xor-cross"/><rect x="145" y="140" width="140" height="40" rx="6" class="box box-aes"/><text x="215.0" y="164.5" text-anchor="middle">AES encrypt (K)</text><rect x="145" y="220" width="140" height="36" rx="6" class="box box-ct"/><text x="215.0" y="242.5" text-anchor="middle">C1</text><path d="M215 52V84" class="edge" marker-end="url(#ah-cbc-en)"/><path d="M215 114V138" class="edge" marker-end="url(#ah-cbc-en)"/><path d="M215 180V218" class="edge" marker-end="url(#ah-cbc-en)"/><rect x="320" y="16" width="140" height="36" rx="6" class="box"/><text x="390.0" y="38.5" text-anchor="middle">P2</text><circle cx="390" cy="100" r="14" class="xor"/><path d="M376 100H404M390 86V114" class="xor-cross"/><rect x="320" y="140" width="140" height="40" rx="6" class="box box-aes"/><text x="390.0" y="164.5" text-anchor="middle">AES encrypt (K)</text><rect x="320" y="220" width="140" height="36" rx="6" class="box box-ct"/><text x="390.0" y="242.5" text-anchor="middle">C2</text><path d="M390 52V84" class="edge" marker-end="url(#ah-cbc-en)"/><path d="M390 114V138" class="edge" marker-end="url(#ah-cbc-en)"/><path d="M390 180V218" class="edge" marker-end="url(#ah-cbc-en)"/><rect x="495" y="16" width="140" height="36" rx="6" class="box"/><text x="565.0" y="38.5" text-anchor="middle">P3 + padding</text><circle cx="565" cy="100" r="14" class="xor"/><path d="M551 100H579M565 86V114" class="xor-cross"/><rect x="495" y="140" width="140" height="40" rx="6" class="box box-aes"/><text x="565.0" y="164.5" text-anchor="middle">AES encrypt (K)</text><rect x="495" y="220" width="140" height="36" rx="6" class="box box-ct"/><text x="565.0" y="242.5" text-anchor="middle">C3</text><path d="M565 52V84" class="edge" marker-end="url(#ah-cbc-en)"/><path d="M565 114V138" class="edge" marker-end="url(#ah-cbc-en)"/><path d="M565 180V218" class="edge" marker-end="url(#ah-cbc-en)"/><path d="M132 100H199" class="edge" marker-end="url(#ah-cbc-en)"/><path d="M285 238H302V100H374" class="edge" marker-end="url(#ah-cbc-en)"/><path d="M460 238H477V100H549" class="edge" marker-end="url(#ah-cbc-en)"/></svg>
+<ul><li>Encryption is sequential: C<sub>i</sub> = E<sub>K</sub>(P<sub>i</sub> ⊕ C<sub>i−1</sub>) needs the previous ciphertext block.</li><li>Decryption parallelises: P<sub>i</sub> = D<sub>K</sub>(C<sub>i</sub>) ⊕ C<sub>i−1</sub> uses only ciphertext, which is all known in advance.</li><li>CBC provides confidentiality only. Nothing detects a modified ciphertext.</li></ul></div>
+<div data-l="sq" lang="sq"><h3>CBC: Cipher Block Chaining</h3><p>CBC [<a href="#ref-sq-2">2</a>] e kombinon me XOR çdo bllok të tekstit të hapur me bllokun e mëparshëm të tekstit të shifruar, para se ta enkriptojë. Blloku i parë përdor një vektor inicializimi (IV) të rastësishëm dhe të paparashikueshëm, ndërsa mesazhi plotësohet me mbushje (padding) deri në një shumëfish të 16 bajtëve (PKCS#7).</p>
+<svg class="diagram" viewBox="0 0 640 268" role="img" aria-label="Enkriptimi CBC: çdo bllok i tekstit të hapur kombinohet me XOR me bllokun e mëparshëm të tekstit të shifruar (me IV-në për të parin) dhe pastaj enkriptohet me AES nën çelësin K." data-l="sq" lang="sq"><defs><marker id="ah-cbc-sq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs><rect x="4" y="74" width="128" height="52" rx="6" class="box box-iv"/><text x="68.0" y="96.5" text-anchor="middle">IV (16 bajtë,</text><text x="68.0" y="112.5" text-anchor="middle">e rastësishme)</text><rect x="145" y="16" width="140" height="36" rx="6" class="box"/><text x="215.0" y="38.5" text-anchor="middle">P1</text><circle cx="215" cy="100" r="14" class="xor"/><path d="M201 100H229M215 86V114" class="xor-cross"/><rect x="145" y="140" width="140" height="40" rx="6" class="box box-aes"/><text x="215.0" y="164.5" text-anchor="middle">Enkriptim AES (K)</text><rect x="145" y="220" width="140" height="36" rx="6" class="box box-ct"/><text x="215.0" y="242.5" text-anchor="middle">C1</text><path d="M215 52V84" class="edge" marker-end="url(#ah-cbc-sq)"/><path d="M215 114V138" class="edge" marker-end="url(#ah-cbc-sq)"/><path d="M215 180V218" class="edge" marker-end="url(#ah-cbc-sq)"/><rect x="320" y="16" width="140" height="36" rx="6" class="box"/><text x="390.0" y="38.5" text-anchor="middle">P2</text><circle cx="390" cy="100" r="14" class="xor"/><path d="M376 100H404M390 86V114" class="xor-cross"/><rect x="320" y="140" width="140" height="40" rx="6" class="box box-aes"/><text x="390.0" y="164.5" text-anchor="middle">Enkriptim AES (K)</text><rect x="320" y="220" width="140" height="36" rx="6" class="box box-ct"/><text x="390.0" y="242.5" text-anchor="middle">C2</text><path d="M390 52V84" class="edge" marker-end="url(#ah-cbc-sq)"/><path d="M390 114V138" class="edge" marker-end="url(#ah-cbc-sq)"/><path d="M390 180V218" class="edge" marker-end="url(#ah-cbc-sq)"/><rect x="495" y="16" width="140" height="36" rx="6" class="box"/><text x="565.0" y="38.5" text-anchor="middle">P3 + mbushja</text><circle cx="565" cy="100" r="14" class="xor"/><path d="M551 100H579M565 86V114" class="xor-cross"/><rect x="495" y="140" width="140" height="40" rx="6" class="box box-aes"/><text x="565.0" y="164.5" text-anchor="middle">Enkriptim AES (K)</text><rect x="495" y="220" width="140" height="36" rx="6" class="box box-ct"/><text x="565.0" y="242.5" text-anchor="middle">C3</text><path d="M565 52V84" class="edge" marker-end="url(#ah-cbc-sq)"/><path d="M565 114V138" class="edge" marker-end="url(#ah-cbc-sq)"/><path d="M565 180V218" class="edge" marker-end="url(#ah-cbc-sq)"/><path d="M132 100H199" class="edge" marker-end="url(#ah-cbc-sq)"/><path d="M285 238H302V100H374" class="edge" marker-end="url(#ah-cbc-sq)"/><path d="M460 238H477V100H549" class="edge" marker-end="url(#ah-cbc-sq)"/></svg>
+<ul><li>Enkriptimi është sekuencial: C<sub>i</sub> = E<sub>K</sub>(P<sub>i</sub> ⊕ C<sub>i−1</sub>) ka nevojë për bllokun e mëparshëm të shifruar.</li><li>Dekriptimi (deshifrimi) paralelizohet: P<sub>i</sub> = D<sub>K</sub>(C<sub>i</sub>) ⊕ C<sub>i−1</sub> përdor vetëm tekstin e shifruar, i cili dihet i tëri që në fillim.</li><li>CBC ofron vetëm konfidencialitet. Asgjë nuk e zbulon një tekst të shifruar të modifikuar.</li></ul></div>
+            </article>
+            <article class="card">
+              <div data-l="en" lang="en"><h3>GCM: Galois/Counter Mode</h3><p>GCM [<a href="#ref-3">3</a>, <a href="#ref-4">4</a>] encrypts with counter (CTR) mode and authenticates with GHASH, a polynomial evaluated in GF(2<sup>128</sup>) at the secret point H = E<sub>K</sub>(0<sup>128</sup>). The tag covers the associated data and the ciphertext.</p>
+<svg class="diagram" viewBox="0 0 640 340" role="img" aria-label="GCM: AES-CTR turns the 96-bit nonce and counter into a keystream that is XORed with the plaintext; GHASH with key H over the associated data, the ciphertext and their lengths, XORed with E_K(J0), gives the 16-byte tag." data-l="en" lang="en"><defs><marker id="ah-gcm-en" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs><rect x="4" y="16" width="232" height="36" rx="6" class="box box-iv"/><text x="120.0" y="38.5" text-anchor="middle">96-bit nonce + counter</text><rect x="4" y="90" width="232" height="36" rx="6" class="box box-aes"/><text x="120.0" y="112.5" text-anchor="middle">AES-CTR keystream</text><path d="M120 52V88" class="edge" marker-end="url(#ah-gcm-en)"/><rect x="255" y="16" width="170" height="36" rx="6" class="box"/><text x="340.0" y="38.5" text-anchor="middle">Plaintext P</text><circle cx="340" cy="108" r="14" class="xor"/><path d="M326 108H354M340 94V122" class="xor-cross"/><path d="M236 108H324" class="edge" marker-end="url(#ah-gcm-en)"/><path d="M340 52V92" class="edge" marker-end="url(#ah-gcm-en)"/><rect x="255" y="160" width="170" height="36" rx="6" class="box box-ct"/><text x="340.0" y="182.5" text-anchor="middle">Ciphertext C</text><path d="M340 122V158" class="edge" marker-end="url(#ah-gcm-en)"/><rect x="440" y="160" width="196" height="36" rx="6" class="box box-aad"/><text x="538.0" y="182.5" text-anchor="middle">Associated data A</text><rect x="255" y="230" width="381" height="40" rx="6" class="box box-aes"/><text x="445.5" y="254.5" text-anchor="middle">GHASH with key H over A, C and their lengths</text><path d="M340 196V228" class="edge" marker-end="url(#ah-gcm-en)"/><path d="M538 196V228" class="edge" marker-end="url(#ah-gcm-en)"/><circle cx="442" cy="312" r="14" class="xor"/><path d="M428 312H456M442 298V326" class="xor-cross"/><path d="M442 270V296" class="edge" marker-end="url(#ah-gcm-en)"/><rect x="10" y="294" width="300" height="36" rx="6" class="box box-aes"/><text x="160.0" y="316.5" text-anchor="middle">E_K(J0), the first counter block</text><path d="M310 312H426" class="edge" marker-end="url(#ah-gcm-en)"/><rect x="478" y="294" width="158" height="36" rx="6" class="box box-tag"/><text x="557.0" y="316.5" text-anchor="middle">Tag T (16 bytes)</text><path d="M456 312H476" class="edge" marker-end="url(#ah-gcm-en)"/></svg>
+<ul><li>Encryption and decryption both parallelise, and no padding is needed.</li><li>The 96-bit nonce must <strong>never</strong> repeat under the same key (see <a href="#demo-nonce">demo 3</a>).</li></ul></div>
+<div data-l="sq" lang="sq"><h3>GCM: Galois/Counter Mode</h3><p>GCM [<a href="#ref-sq-3">3</a>, <a href="#ref-sq-4">4</a>] enkripton me mënyrën numërues (CTR) dhe autentikon me GHASH, një polinom që vlerësohet në GF(2<sup>128</sup>) në pikën sekrete H = E<sub>K</sub>(0<sup>128</sup>). Etiketa e autentikimit mbulon të dhënat shoqëruese dhe tekstin e shifruar.</p>
+<svg class="diagram" viewBox="0 0 640 340" role="img" aria-label="GCM: AES-CTR e shndërron nonce-in 96-bitësh dhe numëruesin në një rrjedhë çelësi që kombinohet me XOR me tekstin e hapur; GHASH me çelësin H mbi të dhënat shoqëruese, tekstin e shifruar dhe gjatësitë e tyre, i kombinuar me XOR me E_K(J0), jep etiketën 16-bajtëshe." data-l="sq" lang="sq"><defs><marker id="ah-gcm-sq" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs><rect x="4" y="16" width="232" height="36" rx="6" class="box box-iv"/><text x="120.0" y="38.5" text-anchor="middle">Nonce 96-bitësh + numëruesi</text><rect x="4" y="90" width="232" height="36" rx="6" class="box box-aes"/><text x="120.0" y="112.5" text-anchor="middle">Rrjedha e çelësit AES-CTR</text><path d="M120 52V88" class="edge" marker-end="url(#ah-gcm-sq)"/><rect x="255" y="16" width="170" height="36" rx="6" class="box"/><text x="340.0" y="38.5" text-anchor="middle">Teksti i hapur P</text><circle cx="340" cy="108" r="14" class="xor"/><path d="M326 108H354M340 94V122" class="xor-cross"/><path d="M236 108H324" class="edge" marker-end="url(#ah-gcm-sq)"/><path d="M340 52V92" class="edge" marker-end="url(#ah-gcm-sq)"/><rect x="255" y="160" width="170" height="36" rx="6" class="box box-ct"/><text x="340.0" y="182.5" text-anchor="middle">Teksti i shifruar C</text><path d="M340 122V158" class="edge" marker-end="url(#ah-gcm-sq)"/><rect x="440" y="160" width="196" height="36" rx="6" class="box box-aad"/><text x="538.0" y="182.5" text-anchor="middle">Të dhënat shoqëruese A</text><rect x="255" y="230" width="381" height="40" rx="6" class="box box-aes"/><text x="445.5" y="254.5" text-anchor="middle">GHASH me çelësin H mbi A, C dhe gjatësitë e tyre</text><path d="M340 196V228" class="edge" marker-end="url(#ah-gcm-sq)"/><path d="M538 196V228" class="edge" marker-end="url(#ah-gcm-sq)"/><circle cx="442" cy="312" r="14" class="xor"/><path d="M428 312H456M442 298V326" class="xor-cross"/><path d="M442 270V296" class="edge" marker-end="url(#ah-gcm-sq)"/><rect x="10" y="294" width="300" height="36" rx="6" class="box box-aes"/><text x="160.0" y="316.5" text-anchor="middle">E_K(J0), blloku i parë i numëruesit</text><path d="M310 312H426" class="edge" marker-end="url(#ah-gcm-sq)"/><rect x="478" y="294" width="158" height="36" rx="6" class="box box-tag"/><text x="557.0" y="316.5" text-anchor="middle">Etiketa T (16 bajtë)</text><path d="M456 312H476" class="edge" marker-end="url(#ah-gcm-sq)"/></svg>
+<ul><li>Edhe enkriptimi, edhe dekriptimi paralelizohen, dhe nuk nevojitet mbushje.</li><li>Nonce-i 96-bitësh (numër që përdoret vetëm një herë) <strong>nuk duhet të përsëritet kurrë</strong> nën të njëjtin çelës (shih <a href="#demo-nonce">demonstrimin 3</a>).</li></ul></div>
+            </article>
+          </div>
+          <p class="btn-row"><a class="btn" href="#lab"><span data-l="en" lang="en">Step through both modes in the lab</span><span data-l="sq" lang="sq">Kalojini të dyja mënyrat hap pas hapi në laborator</span></a></p>
+        </div>
+      </section>
+
+      <section id="compare" aria-labelledby="compare-h">
+        <div class="wrap compare-wrap">
+          <h2 id="compare-h"><span data-l="en" lang="en">Side by side</span><span data-l="sq" lang="sq">Krah për krah</span></h2>
+          <p class="lead"><span data-l="en" lang="en">The comparison table from the README. Bracketed numbers link to the references.</span><span data-l="sq" lang="sq">Tabela e krahasimit nga README. Numrat në kllapa lidhen me referencat.</span></p>
+          <div data-l="en" lang="en"><div class="table-wrap"><table class="compare" aria-labelledby="compare-h"><thead><tr><th scope="col">Property</th><th scope="col">AES-CBC (PKCS#7)</th><th scope="col">AES-CBC + HMAC-SHA256 (Encrypt-then-MAC)</th><th scope="col">AES-GCM</th></tr></thead><tbody><tr><th scope="row">Confidentiality</th><td>Yes, with a random IV</td><td>Yes</td><td>Yes</td></tr><tr><th scope="row">Integrity and authenticity</th><td><strong>No</strong>, ciphertext is malleable</td><td>Yes, 256-bit HMAC tag</td><td>Yes, 128-bit GHASH tag</td></tr><tr><th scope="row">Associated data (AAD)</th><td>Not supported</td><td>Yes, length-prefixed inside the MAC</td><td>Yes, native</td></tr><tr><th scope="row">Padding</th><td>PKCS#7, 1–16 bytes</td><td>PKCS#7, 1–16 bytes</td><td>None</td></tr><tr><th scope="row">Parallel encryption</th><td>No, sequential chaining</td><td>No, plus a sequential HMAC pass</td><td>Yes</td></tr><tr><th scope="row">Parallel decryption</th><td>Yes</td><td>Yes for AES, but the HMAC pass is sequential</td><td>Yes</td></tr><tr><th scope="row">IV / nonce rule</th><td>16 bytes, unpredictable (random)</td><td>16 bytes, unpredictable (random)</td><td>12 bytes, unique per key; random nonces: at most 2<sup>32</sup> messages per key [<a href="#ref-3">3</a>]</td></tr><tr><th scope="row">IV / nonce reuse</th><td>Reveals whether messages share identical leading blocks</td><td>Same as CBC</td><td>Keystream reuse (C1 ⊕ C2 = P1 ⊕ P2) and GHASH key recovery, which enables forgeries [<a href="#ref-11">11</a>, <a href="#ref-12">12</a>]</td></tr><tr><th scope="row">Overhead per message</th><td>16-byte IV + 1–16 bytes of padding</td><td>16-byte IV + 1–16 bytes of padding + 32-byte tag</td><td>12-byte nonce + 16-byte tag</td></tr><tr><th scope="row">Hardware acceleration</th><td>AES-NI</td><td>AES-NI and SHA extensions</td><td>AES-NI and carry-less multiply (PCLMULQDQ, VPCLMULQDQ)</td></tr><tr><th scope="row">Real-world status</th><td>Removed from TLS 1.3, which allows only AEAD cipher suites [<a href="#ref-7">7</a>]</td><td>Standardised relative in JOSE: AES_CBC_HMAC_SHA2 [<a href="#ref-6">6</a>]</td><td>AEAD cipher suite in TLS 1.3 [<a href="#ref-7">7</a>]</td></tr><tr><th scope="row">Notable attacks</th><td>Padding oracle (Vaudenay 2002) [<a href="#ref-9">9</a>], Lucky Thirteen 2013 [<a href="#ref-13">13</a>], POODLE 2014 [<a href="#ref-14">14</a>]</td><td>Lucky Thirteen targeted the MAC-then-Encrypt order in TLS; verifying the MAC first removes the padding oracle</td><td>Nonce reuse: Joux 2006 [<a href="#ref-11">11</a>]; 184 HTTPS servers found repeating nonces in 2016 [<a href="#ref-12">12</a>]</td></tr></tbody></table></div></div>
+          <div data-l="sq" lang="sq"><div class="table-wrap"><table class="compare" aria-labelledby="compare-h"><thead><tr><th scope="col">Vetia</th><th scope="col">AES-CBC (PKCS#7)</th><th scope="col">AES-CBC + HMAC-SHA256 (Encrypt-then-MAC)</th><th scope="col">AES-GCM</th></tr></thead><tbody><tr><th scope="row">Konfidencialiteti</th><td>Po, me IV të rastësishëm</td><td>Po</td><td>Po</td></tr><tr><th scope="row">Integriteti dhe autenticiteti</th><td><strong>Jo</strong>, teksti i shifruar mund të manipulohet</td><td>Po, etiketë autentikimi HMAC 256-bitëshe</td><td>Po, etiketë autentikimi GHASH 128-bitëshe</td></tr><tr><th scope="row">Të dhëna shoqëruese (AAD)</th><td>Nuk mbështeten</td><td>Po, me gjatësinë si parashtesë brenda MAC-ut</td><td>Po, në mënyrë native</td></tr><tr><th scope="row">Mbushja (padding)</th><td>PKCS#7, 1–16 bajtë</td><td>PKCS#7, 1–16 bajtë</td><td>Asnjë</td></tr><tr><th scope="row">Enkriptim paralel</th><td>Jo, zinxhirim sekuencial</td><td>Jo, plus një kalim sekuencial HMAC</td><td>Po</td></tr><tr><th scope="row">Dekriptim paralel</th><td>Po</td><td>Po për AES-in, por kalimi HMAC është sekuencial</td><td>Po</td></tr><tr><th scope="row">Rregulli për IV / nonce</th><td>16 bajtë, i paparashikueshëm (i rastësishëm)</td><td>16 bajtë, i paparashikueshëm (i rastësishëm)</td><td>12 bajtë, unik për çdo çelës; me nonce të rastësishëm: jo më shumë se 2<sup>32</sup> mesazhe për çelës [<a href="#ref-sq-3">3</a>]</td></tr><tr><th scope="row">Ripërdorimi i IV-së / nonce-it</th><td>Zbulon nëse mesazhet kanë blloqe fillestare identike</td><td>Njësoj si CBC</td><td>Ripërdorim i rrjedhës së çelësit (C1 ⊕ C2 = P1 ⊕ P2) dhe rikuperim i çelësit të GHASH, që lejon falsifikime [<a href="#ref-sq-11">11</a>, <a href="#ref-sq-12">12</a>]</td></tr><tr><th scope="row">Shtesa për çdo mesazh</th><td>IV 16 bajtë + 1–16 bajtë mbushje</td><td>IV 16 bajtë + 1–16 bajtë mbushje + etiketë 32 bajtë</td><td>Nonce 12 bajtë + etiketë 16 bajtë</td></tr><tr><th scope="row">Përshpejtimi në harduer</th><td>AES-NI</td><td>AES-NI dhe zgjerimet SHA</td><td>AES-NI dhe shumëzimi pa bartje (PCLMULQDQ, VPCLMULQDQ)</td></tr><tr><th scope="row">Statusi në praktikë</th><td>E hequr nga TLS 1.3, i cili lejon vetëm suita AEAD [<a href="#ref-sq-7">7</a>]</td><td>Variant i standardizuar në JOSE: AES_CBC_HMAC_SHA2 [<a href="#ref-sq-6">6</a>]</td><td>Suitë AEAD në TLS 1.3 [<a href="#ref-sq-7">7</a>]</td></tr><tr><th scope="row">Sulme të njohura</th><td>Orakulli i mbushjes (Vaudenay 2002) [<a href="#ref-sq-9">9</a>], Lucky Thirteen 2013 [<a href="#ref-sq-13">13</a>], POODLE 2014 [<a href="#ref-sq-14">14</a>]</td><td>Lucky Thirteen goditi renditjen MAC-then-Encrypt në TLS; verifikimi i MAC-ut në fillim e eliminon orakullin e mbushjes</td><td>Ripërdorimi i nonce-it: Joux 2006 [<a href="#ref-sq-11">11</a>]; në vitin 2016 u gjetën 184 serverë HTTPS që përsërisnin nonce [<a href="#ref-sq-12">12</a>]</td></tr></tbody></table></div></div>
+        </div>
+      </section>
+
+      <section id="benchmark" aria-labelledby="benchmark-h">
+        <div class="wrap">
+          <h2 id="benchmark-h"><span data-l="en" lang="en">Benchmark explorer</span><span data-l="sq" lang="sq">Eksploruesi i matjes së performancës</span></h2>
+          <p class="lead"><span data-l="en" lang="en">Everything below is drawn in your browser from <code>results/benchmark.json</code>, <code>results/environment.json</code> and <code>results/openssl_speed.txt</code>, which the Benchmark workflow writes. When a new run updates <code>results/</code>, the page follows.</span><span data-l="sq" lang="sq">Gjithçka më poshtë vizatohet në shfletuesin tuaj nga <code>results/benchmark.json</code>, <code>results/environment.json</code> dhe <code>results/openssl_speed.txt</code>, që i shkruan workflow-i Benchmark. Kur një ekzekutim i ri përditëson <code>results/</code>, faqja ndjek.</span></p>
+          <noscript>
+            <p><span data-l="en" lang="en">JavaScript is off, so here are the charts the Benchmark workflow drew:</span><span data-l="sq" lang="sq">JavaScript është i çaktivizuar, prandaj ja grafikët që vizatoi workflow-i Benchmark:</span></p>
+            <img src="data/throughput_encrypt.png" alt="Encryption throughput by message size" width="1200" height="750" loading="lazy">
+            <img src="data/throughput_decrypt.png" alt="Decryption throughput by message size" width="1200" height="750" loading="lazy">
+            <img src="data/overhead.png" alt="Per-message overhead" width="1350" height="660" loading="lazy">
+          </noscript>
+
+          <h3 class="subhead"><span data-l="en" lang="en">Environment</span><span data-l="sq" lang="sq">Mjedisi</span></h3>
+          <div class="card" id="env-card" data-mount><p class="muted">…</p></div>
+
+          <h3 class="subhead"><span data-l="en" lang="en">Throughput by message size</span><span data-l="sq" lang="sq">Shpejtësia sipas madhësisë së mesazhit</span></h3>
+          <p class="small muted"><span data-l="en" lang="en">Both axes are logarithmic. Solid lines are AES-128, dashed lines AES-256; hover or focus the chart and use the arrow keys to read single points.</span><span data-l="sq" lang="sq">Të dy boshtet janë logaritmike. Vijat e plota janë AES-128, ato me ndërprerje AES-256; kaloni miun ose fokusin mbi grafik dhe përdorni shigjetat për të lexuar pikat.</span></p>
+          <div class="bench-controls" id="bench-controls"></div>
+          <div class="chart-box" id="chart-main"></div>
+          <p class="caption" data-caption></p>
+
+          <h3 class="subhead"><span data-l="en" lang="en">Speed-up over plain CBC</span><span data-l="sq" lang="sq">Shpejtimi ndaj CBC-së së thjeshtë</span></h3>
+          <p class="small muted"><span data-l="en" lang="en">Throughput of GCM and of CBC-HMAC divided by CBC’s, for the operation and key size picked above, on a log scale around 1×.</span><span data-l="sq" lang="sq">Shpejtësia e GCM-së dhe e CBC-HMAC-ut pjesëtuar me atë të CBC-së, për operacionin dhe çelësin e zgjedhur më sipër, në shkallë logaritmike rreth 1×.</span></p>
+          <div class="chart-box" id="chart-speedup"></div>
+
+          <h3 class="subhead"><span data-l="en" lang="en">Small-message latency</span><span data-l="sq" lang="sq">Vonesa për mesazhe të vogla</span></h3>
+          <p class="small muted"><span data-l="en" lang="en">Microseconds per operation (median) with the interquartile range as a bar.</span><span data-l="sq" lang="sq">Mikrosekonda për operacion (mediana) me gamën ndërkuartilore si vijë.</span></p>
+          <div class="chart-box" id="chart-latency"></div>
+
+          <h3 class="subhead"><span data-l="en" lang="en">Bytes added per message</span><span data-l="sq" lang="sq">Bajtët e shtuar për çdo mesazh</span></h3>
+          <div class="grid-2">
+            <div class="chart-box" id="chart-overhead"></div>
+            <div class="card" id="overhead-anatomy"></div>
+          </div>
+
+          <h3 class="subhead"><span data-l="en" lang="en">Python vs native OpenSSL</span><span data-l="sq" lang="sq">Python kundrejt OpenSSL native</span></h3>
+          <p class="small muted"><span data-l="en" lang="en">Encryption at 16 KiB: the Python wrappers against <code>openssl speed</code> from the same workflow run. The two use different OpenSSL builds (system OpenSSL for <code>openssl speed</code>, the one bundled with cryptography for Python; see the environment card), so the ratios are approximate.</span><span data-l="sq" lang="sq">Enkriptimi në 16 KiB: mbështjellësit Python kundrejt <code>openssl speed</code> nga i njëjti ekzekutim. Të dy përdorin ndërtime të ndryshme të OpenSSL (OpenSSL i sistemit për <code>openssl speed</code>, ai i përfshirë në cryptography për Python; shihni kartën e mjedisit), prandaj raportet janë të përafërta.</span></p>
+          <div class="chart-box" id="chart-native"></div>
+
+          <h3 class="subhead"><span data-l="en" lang="en">Two runs, two CPUs</span><span data-l="sq" lang="sq">Dy ekzekutime, dy procesorë</span></h3>
+          <p class="notice notice-warn"><span data-l="en" lang="en">Shared CI runners are noisy and are not one fixed machine: the README’s first run got a different CPU from the run in <code>results/</code>. Compare absolute numbers only within one run. </span><span data-l="sq" lang="sq">Runner-at e përbashkët të CI-së kanë zhurmë dhe nuk janë një makinë e vetme e fiksuar: ekzekutimi i parë i README-së mori një procesor tjetër nga ekzekutimi në <code>results/</code>. Krahasoni numrat absolutë vetëm brenda të njëjtit ekzekutim. </span><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/runs/48172185462"><span data-l="en" lang="en">Run 1 on GitHub</span><span data-l="sq" lang="sq">Ekzekutimi 1 në GitHub</span></a></p>
+          <div id="two-runs" data-mount></div>
+
+          <h3 class="subhead"><span data-l="en" lang="en">Hypotheses</span><span data-l="sq" lang="sq">Hipotezat</span></h3>
+          <div class="hypos">
+            <article class="card hypo">
+              <h4><span><span data-l="en" lang="en">H1. For large messages, GCM encrypts faster than CBC.</span><span data-l="sq" lang="sq">H1. Për mesazhe të mëdha, GCM enkripton më shpejt se CBC.</span></span> <span data-hypo-badge="H1"></span></h4>
+              <p class="small"><span data-l="en" lang="en">CTR mode encrypts blocks independently, while CBC encryption must wait for each previous block; the size of the gap depends on the CPU.</span><span data-l="sq" lang="sq">Mënyra CTR i enkripton blloqet në mënyrë të pavarur, ndërsa enkriptimi CBC duhet të presë çdo bllok të mëparshëm; madhësia e diferencës varet nga procesori.</span></p>
+              <dl data-hypo-numbers="H1"></dl>
+              <p class="small"><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm#hypotheses" data-l="en" lang="en">Full discussion in the README</a><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/blob/main/README.sq.md#hipotezat" data-l="sq" lang="sq">Diskutimi i plotë në README</a></p>
+            </article>
+            <article class="card hypo">
+              <h4><span><span data-l="en" lang="en">H2. CBC decryption is faster than CBC encryption.</span><span data-l="sq" lang="sq">H2. Dekriptimi CBC është më i shpejtë se enkriptimi CBC.</span></span> <span data-hypo-badge="H2"></span></h4>
+              <p class="small"><span data-l="en" lang="en">In decryption every input block is known in advance, so the AES unit can work on several blocks at once; encryption cannot start a block before the previous one is finished.</span><span data-l="sq" lang="sq">Gjatë dekriptimit çdo bllok hyrës dihet që në fillim, prandaj njësia AES mund të punojë njëkohësisht me disa blloqe; enkriptimi nuk mund ta nisë një bllok para se të mbarojë i mëparshmi.</span></p>
+              <dl data-hypo-numbers="H2"></dl>
+              <p class="small"><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm#hypotheses" data-l="en" lang="en">Full discussion in the README</a><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/blob/main/README.sq.md#hipotezat" data-l="sq" lang="sq">Diskutimi i plotë në README</a></p>
+            </article>
+            <article class="card hypo">
+              <h4><span><span data-l="en" lang="en">H3. CBC-HMAC is the slowest variant.</span><span data-l="sq" lang="sq">H3. CBC-HMAC është varianti më i ngadaltë.</span></span> <span data-hypo-badge="H3"></span></h4>
+              <p class="small"><span data-l="en" lang="en">CBC decryption is fast and parallel, while the HMAC-SHA256 pass is sequential, so the relative cost is far larger for decryption.</span><span data-l="sq" lang="sq">Dekriptimi CBC është i shpejtë dhe paralel, ndërsa kalimi HMAC-SHA256 është sekuencial, prandaj kostoja relative është shumë më e madhe për dekriptimin.</span></p>
+              <dl data-hypo-numbers="H3"></dl>
+              <p class="small"><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm#hypotheses" data-l="en" lang="en">Full discussion in the README</a><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/blob/main/README.sq.md#hipotezat" data-l="sq" lang="sq">Diskutimi i plotë në README</a></p>
+            </article>
+            <article class="card hypo">
+              <h4><span><span data-l="en" lang="en">H4. AES-256 is slower than AES-128.</span><span data-l="sq" lang="sq">H4. AES-256 është më i ngadaltë se AES-128.</span></span> <span data-hypo-badge="H4"></span></h4>
+              <p class="small"><span data-l="en" lang="en">AES-256 runs 14 rounds instead of 10 (10/14 ≈ 0.714), which shows for large messages; differences of a few percent at 64 B are treated as noise.</span><span data-l="sq" lang="sq">AES-256 kryen 14 raunde në vend të 10 (10/14 ≈ 0.714), gjë që duket te mesazhet e mëdha; diferencat prej pak përqindësh në 64 B trajtohen si zhurmë.</span></p>
+              <dl data-hypo-numbers="H4"></dl>
+              <p class="small"><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm#hypotheses" data-l="en" lang="en">Full discussion in the README</a><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/blob/main/README.sq.md#hipotezat" data-l="sq" lang="sq">Diskutimi i plotë në README</a></p>
+            </article>
+            <article class="card hypo">
+              <h4><span><span data-l="en" lang="en">H5. For tiny messages, per-call overhead dominates.</span><span data-l="sq" lang="sq">H5. Për mesazhe shumë të vogla dominon kostoja fikse e thirrjes.</span></span> <span data-hypo-badge="H5"></span></h4>
+              <p class="small"><span data-l="en" lang="en">Every CBC message builds a new <code>Cipher</code> context, because the IV is fixed when the context is created, plus a padder (CBC-HMAC also an HMAC object), while an <code>AesGcm</code> object reuses one <code>AESGCM</code> context.</span><span data-l="sq" lang="sq">Çdo mesazh CBC ndërton një kontekst të ri <code>Cipher</code>, sepse IV-ja fiksohet kur krijohet konteksti, plus një objekt për mbushjen (CBC-HMAC edhe një objekt HMAC), ndërsa një objekt <code>AesGcm</code> ripërdor një kontekst të vetëm <code>AESGCM</code>.</span></p>
+              <dl data-hypo-numbers="H5"></dl>
+              <p class="small"><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm#hypotheses" data-l="en" lang="en">Full discussion in the README</a><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/blob/main/README.sq.md#hipotezat" data-l="sq" lang="sq">Diskutimi i plotë në README</a></p>
+            </article>
+            <article class="card hypo">
+              <h4><span><span data-l="en" lang="en">H6. Python-level throughput is far below native <code>openssl speed</code>.</span><span data-l="sq" lang="sq">H6. Shpejtësia në nivelin Python është shumë më e ulët se <code>openssl speed</code> native.</span></span> <span data-hypo-badge="H6"></span></h4>
+              <p class="small"><span data-l="en" lang="en">The gap is largest where the native code is fastest, because a fixed per-call cost weighs most there; the two numbers come from different OpenSSL builds, so the ratios are approximate.</span><span data-l="sq" lang="sq">Diferenca është më e madhe aty ku kodi native është më i shpejtë, sepse aty kostoja fikse për thirrje peshon më shumë; dy numrat vijnë nga ndërtime të ndryshme të OpenSSL, prandaj raportet janë të përafërta.</span></p>
+              <dl data-hypo-numbers="H6"></dl>
+              <p class="small"><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm#hypotheses" data-l="en" lang="en">Full discussion in the README</a><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/blob/main/README.sq.md#hipotezat" data-l="sq" lang="sq">Diskutimi i plotë në README</a></p>
+            </article>
+          </div>
+
+          <h3 class="subhead"><span data-l="en" lang="en">Methodology</span><span data-l="sq" lang="sq">Metodologjia</span></h3>
+          <ol class="steps-list prose" data-l="en" lang="en">
+            <li><strong>Variants:</strong> AES-128 and AES-256 × {CBC, CBC-HMAC-SHA256, GCM} × {encrypt, decrypt} × every configured message size.</li>
+            <li><strong>Setup outside the timer:</strong> plaintexts and ciphertexts are created first, and every case is checked with <code>decrypt(encrypt(x)) == x</code>.</li>
+            <li><strong>What is timed:</strong> only the <code>encrypt()</code> and <code>decrypt()</code> calls, including the fresh random IV or nonce that every <code>encrypt()</code> call draws.</li>
+            <li><strong>Timer:</strong> <code>time.perf_counter_ns()</code>, with the garbage collector disabled while timing.</li>
+            <li><strong>Calibration:</strong> each case repeats its operation 1, 2, 5, 10, 20, … times until one sample lasts at least <code>min_time</code>.</li>
+            <li><strong>Interleaving against noise:</strong> an outer loop over rounds and an inner loop over all cases in a seeded random order; round 0 is a warm-up and is discarded, which leaves <code>repeats</code> samples per case.</li>
+            <li><strong>Metrics per case:</strong> median ns/op, interquartile range (IQR), throughput in MiB/s (size ÷ median), operations per second and overhead in bytes.</li>
+          </ol>
+          <ol class="steps-list prose" data-l="sq" lang="sq">
+            <li><strong>Variantet:</strong> AES-128 dhe AES-256 × {CBC, CBC-HMAC-SHA256, GCM} × {encrypt, decrypt} × çdo madhësi mesazhi e konfiguruar.</li>
+            <li><strong>Përgatitja jashtë kohëmatësit:</strong> tekstet e hapura dhe të shifruara krijohen më parë, dhe çdo rast kontrollohet me <code>decrypt(encrypt(x)) == x</code>.</li>
+            <li><strong>Çfarë matet:</strong> vetëm thirrjet <code>encrypt()</code> dhe <code>decrypt()</code>, përfshirë IV-në ose nonce-in e ri të rastësishëm që merr çdo thirrje <code>encrypt()</code>.</li>
+            <li><strong>Kohëmatësi:</strong> <code>time.perf_counter_ns()</code>, me grumbulluesin e mbeturinave të çaktivizuar gjatë matjes.</li>
+            <li><strong>Kalibrimi:</strong> çdo rast e përsërit operacionin 1, 2, 5, 10, 20, … herë derisa një mostër të zgjasë të paktën <code>min_time</code>.</li>
+            <li><strong>Ndërthurja kundër zhurmës:</strong> një cikël i jashtëm mbi raundet dhe një i brendshëm mbi të gjitha rastet në renditje të rastësishme me farë të fiksuar; raundi 0 është ngrohje dhe hidhet poshtë, kështu mbeten <code>repeats</code> mostra për rast.</li>
+            <li><strong>Metrikat për rast:</strong> mediana në ns/op, gama ndërkuartilore (IQR), shpejtësia në MiB/s (madhësia ÷ mediana), operacione për sekondë dhe shtesa në bajtë.</li>
+          </ol>
+          <p class="small muted"><span data-l="en" lang="en">The configured sizes, <code>repeats</code>, <code>min_time</code> and seed of the current run are on the environment card above.</span><span data-l="sq" lang="sq">Madhësitë, <code>repeats</code>, <code>min_time</code> dhe fara e ekzekutimit aktual janë në kartën e mjedisit më sipër.</span></p>
+
+          <h3 class="subhead"><span data-l="en" lang="en">Data table</span><span data-l="sq" lang="sq">Tabela e të dhënave</span></h3>
+          <p class="small"><span id="data-count" class="muted"></span> · <a href="data/benchmark.csv">benchmark.csv</a> · <a href="data/benchmark.json">benchmark.json</a> · <a href="data/benchmark.md">benchmark.md</a></p>
+          <div id="data-table" data-mount></div>
+
+          <div id="measure" class="subhead" role="region" aria-labelledby="measure-h">
+            <h3 id="measure-h"><span data-l="en" lang="en">Measure in your browser</span><span data-l="sq" lang="sq">Matni në shfletuesin tuaj</span></h3>
+            <p class="prose"><span data-l="en" lang="en">The same method (calibration, interleaved seeded rounds, a discarded warm-up round, median and IQR) run with WebCrypto in a background worker. These numbers describe your browser and machine, not the Python <code>cryptography</code> package, and nothing starts until you press the button.</span><span data-l="sq" lang="sq">E njëjta metodë (kalibrim, raunde të ndërthurura me farë, një raund ngrohjeje i hedhur poshtë, mediana dhe IQR) e ekzekutuar me WebCrypto në një worker në sfond. Këta numra përshkruajnë shfletuesin dhe makinën tuaj, jo paketën Python <code>cryptography</code>, dhe asgjë nuk nis pa shtypur butonin.</span></p>
+            <div class="card" data-mount data-needs-crypto></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="attacks" aria-labelledby="attacks-h">
+        <div class="wrap">
+          <h2 id="attacks-h"><span data-l="en" lang="en">Attack lab</span><span data-l="sq" lang="sq">Laboratori i sulmeve</span></h2>
+          <p class="lead"><span data-l="en" lang="en">The project’s four security demos, running live in this page. Educational: every attack targets functions on this page only, with no network access.</span><span data-l="sq" lang="sq">Katër demonstrimet e sigurisë së projektit, live në këtë faqe. Për qëllime mësimore: çdo sulm godet vetëm funksione të kësaj faqeje, pa qasje në rrjet.</span></p>
+          <article class="card demo" id="demo-bitflip" aria-labelledby="demo-bitflip-h">
+            <h3 id="demo-bitflip-h"><span data-l="en" lang="en">1. Bit flipping</span><span data-l="sq" lang="sq">1. Sulmi i ndryshimit të biteve</span></h3>
+            <div data-l="en" lang="en"><p><strong>What it shows:</strong> CBC is malleable. Without the key, an attacker XORs <code>student ⊕ admin__</code> into IV bytes 5–11 and the receiver decrypts attacker-chosen plaintext. One flipped ciphertext bit garbles its own block and flips the same bit in the next block.</p></div>
+<div data-l="sq" lang="sq"><p><strong>Çfarë tregon:</strong> CBC mund të manipulohet. Pa çelës, sulmuesi bën XOR <code>student ⊕ admin__</code> në bajtët 5–11 të IV-së dhe marrësi dekripton tekst të hapur të zgjedhur nga sulmuesi. Një bit i ndryshuar në tekstin e shifruar e prish bllokun e vet dhe ndryshon të njëjtin bit në bllokun pasardhës.</p></div>
+            <div data-mount data-needs-crypto></div>
+            <p class="takeaway" data-l="en" lang="en"><strong>Takeaway:</strong> encryption without authentication does not stop modification. GCM's CTR ciphertext is just as malleable underneath, but its tag catches the change.</p>
+<p class="takeaway" data-l="sq" lang="sq"><strong>Përfundimi:</strong> enkriptimi pa autentikim nuk e ndalon modifikimin. Teksti i shifruar CTR i GCM-së mund të manipulohet po aq në thelb, por etiketa e autentikimit e kap ndryshimin.</p>
+            <p class="run-local"><span data-l="en" lang="en">Run locally:</span><span data-l="sq" lang="sq">Ekzekutojeni lokalisht:</span> <code id="cmd-bitflip">python -m aes_compare demo bit-flipping</code> <button type="button" class="btn btn-small" data-copy="cmd-bitflip"><span class="btn-label" data-i18n="copy.copy">Copy</span></button> <a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/blob/main/src/aes_compare/demos/bit_flipping.py"><span data-l="en" lang="en">Python source</span><span data-l="sq" lang="sq">Burimi në Python</span>: bit_flipping.py</a></p>
+          </article>
+          <article class="card demo" id="demo-oracle" aria-labelledby="demo-oracle-h">
+            <h3 id="demo-oracle-h"><span data-l="en" lang="en">2. Padding oracle attack</span><span data-l="sq" lang="sq">2. Sulmi me orakull të mbushjes</span></h3>
+            <div data-l="en" lang="en"><p><strong>What it shows:</strong> the attack of Vaudenay [<a href="#ref-9">9</a>]. A "server" decrypts AES-CBC and reveals only whether the padding was valid. That single bit lets the attacker decrypt the whole message, block by block and last byte first, without the key.</p></div>
+<div data-l="sq" lang="sq"><p><strong>Çfarë tregon:</strong> sulmin e Vaudenay-t [<a href="#ref-sq-9">9</a>]. Një "server" dekripton AES-CBC dhe zbulon vetëm nëse mbushja ishte e vlefshme. Ky bit i vetëm i mjafton sulmuesit për të dekriptuar gjithë mesazhin, bllok pas blloku dhe duke filluar nga bajti i fundit, pa çelës.</p></div>
+            <div data-mount data-needs-crypto></div>
+            <p class="takeaway" data-l="en" lang="en"><strong>Takeaway:</strong> about 128 queries per byte are expected, and the CI run quoted in the README needed 138.7. Verifying a MAC before touching the padding removes the oracle completely.</p>
+<p class="takeaway" data-l="sq" lang="sq"><strong>Përfundimi:</strong> priten rreth 128 pyetje për bajt, dhe ekzekutimi i CI-së i cituar në README kërkoi 138.7. Verifikimi i një MAC-u para se të preket mbushja e eliminon plotësisht orakullin.</p>
+            <p class="run-local"><span data-l="en" lang="en">Run locally:</span><span data-l="sq" lang="sq">Ekzekutojeni lokalisht:</span> <code id="cmd-oracle">python -m aes_compare demo padding-oracle</code> <button type="button" class="btn btn-small" data-copy="cmd-oracle"><span class="btn-label" data-i18n="copy.copy">Copy</span></button> <a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/blob/main/src/aes_compare/demos/padding_oracle.py"><span data-l="en" lang="en">Python source</span><span data-l="sq" lang="sq">Burimi në Python</span>: padding_oracle.py</a></p>
+          </article>
+          <article class="card demo" id="demo-nonce" aria-labelledby="demo-nonce-h">
+            <h3 id="demo-nonce-h"><span data-l="en" lang="en">3. Nonce reuse in AES-GCM</span><span data-l="sq" lang="sq">3. Ripërdorimi i nonce-it në AES-GCM</span></h3>
+            <div data-l="en" lang="en"><p><strong>What it shows:</strong> two messages encrypted with the same key and nonce share a keystream, so C1 ⊕ C2 = P1 ⊕ P2. Knowing one plaintext reveals the other. The demo explains, without implementing it, that two tags under one nonce also leak the GHASH key H and allow forgeries (Joux [<a href="#ref-11">11</a>]); Böck et al. found real HTTPS servers repeating nonces [<a href="#ref-12">12</a>]. For contrast, a repeated CBC IV only shows whether two messages start with identical blocks.</p></div>
+<div data-l="sq" lang="sq"><p><strong>Çfarë tregon:</strong> dy mesazhe të enkriptuara me të njëjtin çelës dhe nonce ndajnë të njëjtën rrjedhë çelësi, prandaj C1 ⊕ C2 = P1 ⊕ P2. Njohja e njërit tekst të hapur zbulon tjetrin. Demonstrimi shpjegon, pa e implementuar, se dy etiketa autentikimi nën të njëjtin nonce zbulojnë edhe çelësin H të GHASH dhe lejojnë falsifikime (Joux [<a href="#ref-sq-11">11</a>]); Böck et al. gjetën serverë realë HTTPS që përsërisnin nonce [<a href="#ref-sq-12">12</a>]. Për krahasim, një IV CBC i përsëritur tregon vetëm nëse dy mesazhe fillojnë me blloqe identike.</p></div>
+            <div data-mount data-needs-crypto></div>
+            <p class="takeaway" data-l="en" lang="en"><strong>Takeaway:</strong> nonce reuse in GCM is catastrophic, while IV reuse in CBC leaks much less. GCM's speed comes with a strict nonce discipline.</p>
+<p class="takeaway" data-l="sq" lang="sq"><strong>Përfundimi:</strong> ripërdorimi i nonce-it në GCM është katastrofik, ndërsa ripërdorimi i IV-së në CBC zbulon shumë më pak. Shpejtësia e GCM-së vjen me një disiplinë të rreptë për nonce-in.</p>
+            <p class="run-local"><span data-l="en" lang="en">Run locally:</span><span data-l="sq" lang="sq">Ekzekutojeni lokalisht:</span> <code id="cmd-nonce">python -m aes_compare demo nonce-reuse</code> <button type="button" class="btn btn-small" data-copy="cmd-nonce"><span class="btn-label" data-i18n="copy.copy">Copy</span></button> <a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/blob/main/src/aes_compare/demos/nonce_reuse.py"><span data-l="en" lang="en">Python source</span><span data-l="sq" lang="sq">Burimi në Python</span>: nonce_reuse.py</a></p>
+          </article>
+          <article class="card demo" id="demo-tamper" aria-labelledby="demo-tamper-h">
+            <h3 id="demo-tamper-h"><span data-l="en" lang="en">4. Tamper matrix</span><span data-l="sq" lang="sq">4. Matrica e ndërhyrjeve</span></h3>
+            <div data-l="en" lang="en"><p><strong>What it shows:</strong> one flipped bit in each region of each scheme's output.</p></div>
+<div data-l="sq" lang="sq"><p><strong>Çfarë tregon:</strong> një bit i ndryshuar në secilin rajon të rezultatit të secilës skemë.</p></div>
+            <div data-mount data-needs-crypto></div>
+            <p class="takeaway" data-l="en" lang="en"><strong>Takeaway:</strong> only the authenticated schemes detect every modification, and they detect it before decrypting. A CBC padding error appears by chance, not by design.</p>
+<p class="takeaway" data-l="sq" lang="sq"><strong>Përfundimi:</strong> vetëm skemat e autentikuara e zbulojnë çdo modifikim, dhe e zbulojnë para dekriptimit. Një gabim mbushjeje në CBC shfaqet rastësisht, jo sipas projektimit.</p>
+            <p class="run-local"><span data-l="en" lang="en">Run locally:</span><span data-l="sq" lang="sq">Ekzekutojeni lokalisht:</span> <code id="cmd-tamper">python -m aes_compare demo tamper-matrix</code> <button type="button" class="btn btn-small" data-copy="cmd-tamper"><span class="btn-label" data-i18n="copy.copy">Copy</span></button> <a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/blob/main/src/aes_compare/demos/tamper_matrix.py"><span data-l="en" lang="en">Python source</span><span data-l="sq" lang="sq">Burimi në Python</span>: tamper_matrix.py</a></p>
+          </article>
+        </div>
+      </section>
+
+      <section id="lab" aria-labelledby="lab-h">
+        <div class="wrap">
+          <h2 id="lab-h"><span data-l="en" lang="en">Mode lab</span><span data-l="sq" lang="sq">Laboratori i mënyrave</span></h2>
+          <p class="notice notice-warn"><span data-l="en" lang="en">Educational only: this from-scratch code is not constant-time and is far slower than WebCrypto. Never use it for real data.</span><span data-l="sq" lang="sq">Vetëm për qëllime mësimore: ky kod nga e para nuk punon në kohë konstante dhe është shumë më i ngadaltë se WebCrypto. Mos e përdorni kurrë për të dhëna të vërteta.</span></p>
+          <div class="lab-stack">
+            <article class="card" id="lab-cbc" aria-labelledby="lab-cbc-h">
+              <h3 id="lab-cbc-h"><span data-l="en" lang="en">CBC, block by block</span><span data-l="sq" lang="sq">CBC, bllok pas blloku</span></h3>
+              <p class="small muted"><span data-l="en" lang="en">Each step shows Pᵢ ⊕ Cᵢ₋₁ = X → E_K → Cᵢ with real bytes. Flip one plaintext bit to watch every later ciphertext block change.</span><span data-l="sq" lang="sq">Çdo hap tregon Pᵢ ⊕ Cᵢ₋₁ = X → E_K → Cᵢ me bajtë të vërtetë. Ndryshoni një bit të tekstit të hapur për të parë si ndryshon çdo bllok pasues i tekstit të shifruar.</span></p>
+              <div data-mount data-needs-crypto></div>
+            </article>
+            <article class="card" id="lab-gcm" aria-labelledby="lab-gcm-h">
+              <h3 id="lab-gcm-h"><span data-l="en" lang="en">GCM, step by step</span><span data-l="sq" lang="sq">GCM, hap pas hapi</span></h3>
+              <p class="small muted"><span data-l="en" lang="en">H = E_K(0¹²⁸), J0, the counter blocks, every GHASH step in GF(2¹²⁸) and the tag, computed by the from-scratch code and checked against WebCrypto.</span><span data-l="sq" lang="sq">H = E_K(0¹²⁸), J0, blloqet e numëruesit, çdo hap GHASH në GF(2¹²⁸) dhe etiketa, të llogaritura nga kodi nga e para dhe të kontrolluara me WebCrypto.</span></p>
+              <div data-mount data-needs-crypto></div>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section id="playground" aria-labelledby="playground-h">
+        <div class="wrap">
+          <h2 id="playground-h"><span data-l="en" lang="en">Playground</span><span data-l="sq" lang="sq">Provat</span></h2>
+          <p class="notice"><span data-l="en" lang="en">Keys stay in this page’s memory and are never sent anywhere. Do not paste real secrets.</span><span data-l="sq" lang="sq">Çelësat mbeten në memorien e kësaj faqeje dhe nuk dërgohen askund. Mos ngjitni sekrete të vërteta.</span></p>
+          <div class="card" data-mount data-needs-crypto></div>
+        </div>
+      </section>
+
+      <section id="verify" aria-labelledby="verify-h">
+        <div class="wrap">
+          <h2 id="verify-h"><span data-l="en" lang="en">Verify it yourself</span><span data-l="sq" lang="sq">Verifikojeni vetë</span></h2>
+          <p class="lead"><span data-l="en" lang="en">The page checks its own crypto in your browser: the official NIST and McGrew–Viega vectors, blobs made by the Python package, and the from-scratch modes against WebCrypto. CI runs the same checks under Node on every push.</span><span data-l="sq" lang="sq">Faqja e kontrollon kriptografinë e vet në shfletuesin tuaj: vektorët zyrtarë NIST dhe McGrew–Viega, blob-e të krijuara nga paketa Python dhe mënyrat nga e para kundrejt WebCrypto. CI-ja ekzekuton të njëjtat kontrolle me Node në çdo push.</span></p>
+          <div class="grid-2">
+            <div id="selftest" data-mount data-needs-crypto><p class="muted">…</p></div>
+            <div>
+              <div class="badges">
+                <a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/ci.yml"><img src="https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/ci.yml/badge.svg" alt="CI status" width="90" height="20" loading="lazy"></a>
+                <a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/benchmark.yml"><img src="https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/benchmark.yml/badge.svg" alt="Benchmark status" width="140" height="20" loading="lazy"></a>
+                <a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/security.yml"><img src="https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/security.yml/badge.svg" alt="Security status" width="122" height="20" loading="lazy"></a>
+              </div>
+              <ul>
+                <li><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/tree/main/tests"><span data-l="en" lang="en">Python test suite (pytest): official vectors, schemes, demos, benchmark</span><span data-l="sq" lang="sq">Testet Python (pytest): vektorët zyrtarë, skemat, demonstrimet, matja</span></a></li>
+                <li><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/tree/main/web/tests"><span data-l="en" lang="en">Browser-code tests (node --test)</span><span data-l="sq" lang="sq">Testet e kodit të shfletuesit (node --test)</span></a></li>
+                <li><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/blob/main/web/assets/js/selftest.js"><span data-l="en" lang="en">The self-test source</span><span data-l="sq" lang="sq">Burimi i vetëtestimit</span></a></li>
+              </ul>
+              <h3 class="h-small"><span data-l="en" lang="en">How this page protects you</span><span data-l="sq" lang="sq">Si ju mbron kjo faqe</span></h3>
+              <ul class="small" data-l="en" lang="en">
+                <li>A strict Content Security Policy in the page head: scripts, styles and data load from this site only, with no inline scripts or styles.</li>
+                <li>Trusted Types are enforced: the code never turns strings into HTML, and the only policy creates the benchmark worker.</li>
+                <li>No third-party requests except the three CI status badges from github.com: no CDNs, web fonts, analytics, cookies or trackers.</li>
+                <li>The only thing stored is your theme and language choice, in localStorage.</li>
+                <li>Keys come from WebCrypto and <code>crypto.getRandomValues</code>, stay in this page’s memory and are never stored or sent.</li>
+                <li>The crypto code is a port of the Python package, tested in CI against the same official vectors and against blobs made by the package, and checked again by the self-test on this page.</li>
+              </ul>
+              <ul class="small" data-l="sq" lang="sq">
+                <li>Një politikë e rreptë e sigurisë së përmbajtjes (CSP) në kokën e faqes: skriptet, stilet dhe të dhënat ngarkohen vetëm nga kjo faqe, pa skripte ose stile të brendshme.</li>
+                <li>Trusted Types janë të detyrueshme: kodi nuk e kthen kurrë tekstin në HTML, dhe politika e vetme krijon worker-in e matjes.</li>
+                <li>Asnjë kërkesë te palë të treta, përveç tri shenjave të statusit të CI-së nga github.com: pa CDN, fonte nga rrjeti, analitikë, cookies ose gjurmues.</li>
+                <li>E vetmja gjë që ruhet është zgjedhja juaj e temës dhe e gjuhës, në localStorage.</li>
+                <li>Çelësat vijnë nga WebCrypto dhe <code>crypto.getRandomValues</code>, mbeten në memorien e kësaj faqeje dhe nuk ruhen e nuk dërgohen kurrë.</li>
+                <li>Kodi kriptografik është përkthim i paketës Python, i testuar në CI me të njëjtët vektorë zyrtarë dhe me blob-e të krijuara nga paketa, dhe i kontrolluar sërish nga vetëtestimi në këtë faqe.</li>
+              </ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="conclusions" aria-labelledby="conclusions-h">
+        <div class="wrap">
+          <h2 id="conclusions-h"><span data-l="en" lang="en">Conclusions and recommendations</span><span data-l="sq" lang="sq">Përfundime dhe rekomandime</span></h2>
+          <div class="grid-2">
+            <div class="prose" data-l="en" lang="en"><ul><li><strong>Prefer an AEAD:</strong> AES-GCM, or ChaCha20-Poly1305 where AES hardware is missing. On both runners GCM was also the fastest encryption at every message size, so security and speed point the same way. (For decryption, plain CBC was faster on the EPYC 7763 at 256 KiB and 1 MiB, but plain CBC offers no integrity at all.)</li><li><strong>If CBC is unavoidable,</strong> use Encrypt-then-MAC with separate keys, verify the MAC in constant time before decrypting, and return one uniform error for every failure.</li><li><strong>Never reuse a GCM nonce under one key.</strong> Use random 96-bit nonces for at most 2<sup>32</sup> messages per key, or a counter that cannot repeat.</li><li><strong>Consider AES-GCM-SIV</strong> (RFC 8452 [<a href="#ref-8">8</a>]) when unique nonces cannot be guaranteed; it limits the damage of nonce reuse.</li><li><strong>Measure on the target machine:</strong> the GCM-to-CBC ratio changed from 3.2× to 10.6× between two runners of the same CI service.</li></ul></div>
+            <div class="prose" data-l="sq" lang="sq"><ul><li><strong>Preferoni një AEAD:</strong> AES-GCM, ose ChaCha20-Poly1305 aty ku mungon mbështetja në harduer për AES. Në të dy runner-at GCM ishte edhe enkriptimi më i shpejtë për çdo madhësi mesazhi, kështu që siguria dhe shpejtësia shkojnë në të njëjtin drejtim. (Për dekriptimin, CBC i thjeshtë ishte më i shpejtë në EPYC 7763 në 256 KiB dhe 1 MiB, por CBC i thjeshtë nuk ofron fare integritet.)</li><li><strong>Nëse CBC është i pashmangshëm,</strong> përdorni Encrypt-then-MAC me çelësa të veçantë, verifikoni MAC-un në kohë konstante para dekriptimit dhe ktheni një gabim të vetëm e të njëjtë për çdo dështim.</li><li><strong>Mos e ripërdorni kurrë një nonce GCM nën të njëjtin çelës.</strong> Përdorni nonce të rastësishëm 96-bitësh për jo më shumë se 2<sup>32</sup> mesazhe për çelës, ose një numërues që nuk mund të përsëritet.</li><li><strong>Merrni parasysh AES-GCM-SIV</strong> (RFC 8452 [<a href="#ref-sq-8">8</a>]) kur nuk mund të garantohen nonce unikë; ai e kufizon dëmin e ripërdorimit të nonce-it.</li><li><strong>Matni në makinën ku do të përdoret kodi:</strong> raporti GCM/CBC ndryshoi nga 3.2× në 10.6× mes dy runner-ave të të njëjtit shërbim CI.</li></ul></div>
+            <div class="card" data-l="en" lang="en"><h3>Limitations and future work</h3><h4>Limitations</h4>
+<ul><li>Shared CI runners are noisy, and the two runs were assigned different CPUs; only within-run comparisons are meaningful.</li><li>The benchmark measures a Python API, including per-call overhead and memory copies, not the raw cipher. Everything runs single-threaded.</li><li>There is no side-channel analysis. The educational code is not constant-time.</li><li>The native baseline uses a different OpenSSL build than the one bundled with cryptography.</li></ul>
+<h4>Future work</h4>
+<ul><li>Add ChaCha20-Poly1305 and AES-GCM-SIV to the comparison.</li><li>Repeat the benchmark on ARM runners.</li><li>Record more runs per CPU model to quantify run-to-run variation.</li></ul></div>
+            <div class="card" data-l="sq" lang="sq"><h3>Kufizimet dhe puna e ardhshme</h3><h4>Kufizimet</h4>
+<ul><li>Runner-at e përbashkët të CI-së kanë zhurmë, dhe dy ekzekutimet morën procesorë të ndryshëm; kuptim kanë vetëm krahasimet brenda të njëjtit ekzekutim.</li><li>Matja e performancës mat një API Python, përfshirë koston për thirrje dhe kopjimet në memorie, jo vetë shifrën. Gjithçka ekzekutohet në një fije të vetme (single-threaded).</li><li>Nuk ka analizë të kanaleve anësore (side channels). Kodi edukativ nuk punon në kohë konstante.</li><li>Baza native përdor një ndërtim tjetër të OpenSSL nga ai që vjen me cryptography.</li></ul>
+<h4>Puna e ardhshme</h4>
+<ul><li>Shtimi i ChaCha20-Poly1305 dhe AES-GCM-SIV në krahasim.</li><li>Përsëritja e matjeve në runner-a ARM.</li><li>Më shumë ekzekutime për çdo model procesori, për të matur ndryshueshmërinë mes ekzekutimeve.</li></ul></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="references" aria-labelledby="references-h">
+        <div class="wrap">
+          <h2 id="references-h"><span data-l="en" lang="en">References</span><span data-l="sq" lang="sq">Referencat</span></h2>
+          <div data-l="en" lang="en"><ol class="refs"><li id="ref-1">NIST, FIPS 197 (updated 2023), <em>Advanced Encryption Standard (AES)</em>. <a href="https://doi.org/10.6028/NIST.FIPS.197-upd1">https://doi.org/10.6028/NIST.FIPS.197-upd1</a></li><li id="ref-2">NIST, SP 800-38A (2001), <em>Recommendation for Block Cipher Modes of Operation: Methods and Techniques</em>. <a href="https://doi.org/10.6028/NIST.SP.800-38A">https://doi.org/10.6028/NIST.SP.800-38A</a></li><li id="ref-3">NIST, SP 800-38D (2007), <em>Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC</em>. <a href="https://doi.org/10.6028/NIST.SP.800-38D">https://doi.org/10.6028/NIST.SP.800-38D</a></li><li id="ref-4">D. A. McGrew and J. Viega, <em>The Galois/Counter Mode of Operation (GCM)</em>, submission to NIST, 2004. The GCM test vectors used in <code>tests/</code> come from its Appendix B.</li><li id="ref-5">RFC 5116 (2008), <em>An Interface and Algorithms for Authenticated Encryption</em>. <a href="https://www.rfc-editor.org/rfc/rfc5116">https://www.rfc-editor.org/rfc/rfc5116</a></li><li id="ref-6">RFC 7518 (2015), <em>JSON Web Algorithms (JWA)</em>, §5.2 AES_CBC_HMAC_SHA2. <a href="https://www.rfc-editor.org/rfc/rfc7518#section-5.2">https://www.rfc-editor.org/rfc/rfc7518#section-5.2</a></li><li id="ref-7">RFC 8446 (2018), <em>The Transport Layer Security (TLS) Protocol Version 1.3</em>. <a href="https://www.rfc-editor.org/rfc/rfc8446">https://www.rfc-editor.org/rfc/rfc8446</a></li><li id="ref-8">RFC 8452 (2019), <em>AES-GCM-SIV: Nonce Misuse-Resistant Authenticated Encryption</em>. <a href="https://www.rfc-editor.org/rfc/rfc8452">https://www.rfc-editor.org/rfc/rfc8452</a></li><li id="ref-9">S. Vaudenay, <em>Security Flaws Induced by CBC Padding – Applications to SSL, IPSEC, WTLS…</em>, EUROCRYPT 2002.</li><li id="ref-10">M. Bellare and C. Namprempre, <em>Authenticated Encryption: Relations among Notions and Analysis of the Generic Composition Paradigm</em>, ASIACRYPT 2000.</li><li id="ref-11">A. Joux, <em>Authentication Failures in NIST version of GCM</em>, comment to NIST, 2006. <a href="https://csrc.nist.gov/csrc/media/projects/block-cipher-techniques/documents/bcm/comments/800-38-series-drafts/gcm/joux_comments.pdf">https://csrc.nist.gov/csrc/media/projects/block-cipher-techniques/documents/bcm/comments/800-38-series-drafts/gcm/joux_comments.pdf</a></li><li id="ref-12">H. Böck, A. Zauner, S. Devlin, J. Somorovsky and P. Jovanovic, <em>Nonce-Disrespecting Adversaries: Practical Forgery Attacks on GCM in TLS</em>, USENIX WOOT 2016. <a href="https://www.usenix.org/conference/woot16/workshop-program/presentation/bock">https://www.usenix.org/conference/woot16/workshop-program/presentation/bock</a></li><li id="ref-13">N. J. AlFardan and K. G. Paterson, <em>Lucky Thirteen: Breaking the TLS and DTLS Record Protocols</em>, IEEE Symposium on Security and Privacy 2013.</li><li id="ref-14">B. Möller, T. Duong and K. Kotowicz, <em>This POODLE Bites: Exploiting the SSL 3.0 Fallback</em>, 2014.</li><li id="ref-15">pyca/cryptography documentation. <a href="https://cryptography.io/">https://cryptography.io/</a></li></ol></div>
+          <div data-l="sq" lang="sq"><ol class="refs"><li id="ref-sq-1">NIST, FIPS 197 (përditësuar më 2023), <em>Advanced Encryption Standard (AES)</em>. <a href="https://doi.org/10.6028/NIST.FIPS.197-upd1">https://doi.org/10.6028/NIST.FIPS.197-upd1</a></li><li id="ref-sq-2">NIST, SP 800-38A (2001), <em>Recommendation for Block Cipher Modes of Operation: Methods and Techniques</em>. <a href="https://doi.org/10.6028/NIST.SP.800-38A">https://doi.org/10.6028/NIST.SP.800-38A</a></li><li id="ref-sq-3">NIST, SP 800-38D (2007), <em>Recommendation for Block Cipher Modes of Operation: Galois/Counter Mode (GCM) and GMAC</em>. <a href="https://doi.org/10.6028/NIST.SP.800-38D">https://doi.org/10.6028/NIST.SP.800-38D</a></li><li id="ref-sq-4">D. A. McGrew dhe J. Viega, <em>The Galois/Counter Mode of Operation (GCM)</em>, dorëzuar në NIST, 2004. Vektorët e testimit për GCM në <code>tests/</code> vijnë nga Shtojca B e tij.</li><li id="ref-sq-5">RFC 5116 (2008), <em>An Interface and Algorithms for Authenticated Encryption</em>. <a href="https://www.rfc-editor.org/rfc/rfc5116">https://www.rfc-editor.org/rfc/rfc5116</a></li><li id="ref-sq-6">RFC 7518 (2015), <em>JSON Web Algorithms (JWA)</em>, §5.2 AES_CBC_HMAC_SHA2. <a href="https://www.rfc-editor.org/rfc/rfc7518#section-5.2">https://www.rfc-editor.org/rfc/rfc7518#section-5.2</a></li><li id="ref-sq-7">RFC 8446 (2018), <em>The Transport Layer Security (TLS) Protocol Version 1.3</em>. <a href="https://www.rfc-editor.org/rfc/rfc8446">https://www.rfc-editor.org/rfc/rfc8446</a></li><li id="ref-sq-8">RFC 8452 (2019), <em>AES-GCM-SIV: Nonce Misuse-Resistant Authenticated Encryption</em>. <a href="https://www.rfc-editor.org/rfc/rfc8452">https://www.rfc-editor.org/rfc/rfc8452</a></li><li id="ref-sq-9">S. Vaudenay, <em>Security Flaws Induced by CBC Padding – Applications to SSL, IPSEC, WTLS…</em>, EUROCRYPT 2002.</li><li id="ref-sq-10">M. Bellare dhe C. Namprempre, <em>Authenticated Encryption: Relations among Notions and Analysis of the Generic Composition Paradigm</em>, ASIACRYPT 2000.</li><li id="ref-sq-11">A. Joux, <em>Authentication Failures in NIST version of GCM</em>, koment drejtuar NIST-it, 2006. <a href="https://csrc.nist.gov/csrc/media/projects/block-cipher-techniques/documents/bcm/comments/800-38-series-drafts/gcm/joux_comments.pdf">https://csrc.nist.gov/csrc/media/projects/block-cipher-techniques/documents/bcm/comments/800-38-series-drafts/gcm/joux_comments.pdf</a></li><li id="ref-sq-12">H. Böck, A. Zauner, S. Devlin, J. Somorovsky dhe P. Jovanovic, <em>Nonce-Disrespecting Adversaries: Practical Forgery Attacks on GCM in TLS</em>, USENIX WOOT 2016. <a href="https://www.usenix.org/conference/woot16/workshop-program/presentation/bock">https://www.usenix.org/conference/woot16/workshop-program/presentation/bock</a></li><li id="ref-sq-13">N. J. AlFardan dhe K. G. Paterson, <em>Lucky Thirteen: Breaking the TLS and DTLS Record Protocols</em>, IEEE Symposium on Security and Privacy 2013.</li><li id="ref-sq-14">B. Möller, T. Duong dhe K. Kotowicz, <em>This POODLE Bites: Exploiting the SSL 3.0 Fallback</em>, 2014.</li><li id="ref-sq-15">Dokumentacioni i pyca/cryptography. <a href="https://cryptography.io/">https://cryptography.io/</a></li></ol></div>
+        </div>
+      </section>
+
+      <section id="about" aria-labelledby="about-h">
+        <div class="wrap grid-2">
+          <div>
+            <h2 id="about-h"><span data-l="en" lang="en">About</span><span data-l="sq" lang="sq">Rreth projektit</span></h2>
+            <div data-l="en" lang="en"><p><strong>Erik Salihu</strong>, BSc Computer Science and Engineering (Cyber Security), UBT – University for Business and Technology. <a href="https://github.com/eriksalihu">GitHub</a> · <a href="https://www.linkedin.com/in/eriksaalihu/">LinkedIn</a> · <a href="https://eriksalihu.framer.website">Portfolio</a></p>
+<p>Practical part of the project <em>Implementimi dhe Krahasimi Praktik i AES-CBC dhe AES-GCM</em>.</p>
+<ul><li><strong>Course:</strong> Cryptography</li><li><strong>Lecturer:</strong> Prof.Asoc.Dr.sc. Elissa MOLLAKUQE (post. PhD in Cryptography)</li></ul>
+<p>Released under the <a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/blob/main/LICENSE">MIT License</a>.</p></div>
+            <div data-l="sq" lang="sq"><p><strong>Erik Salihu</strong>, student i BSc në Shkenca Kompjuterike dhe Inxhinieri (drejtimi Siguri Kibernetike), UBT – University for Business and Technology. <a href="https://github.com/eriksalihu">GitHub</a> · <a href="https://www.linkedin.com/in/eriksaalihu/">LinkedIn</a> · <a href="https://eriksalihu.framer.website">Portfolio</a></p>
+<p>Pjesa praktike e projektit <em>Implementimi dhe Krahasimi Praktik i AES-CBC dhe AES-GCM</em>.</p>
+<ul><li><strong>Lënda:</strong> Kriptografi</li><li><strong>Ligjëruese:</strong> Prof.Asoc.Dr.sc. Elissa MOLLAKUQE (post. PhD në Kriptografi)</li></ul>
+<p>Publikuar me <a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/blob/main/LICENSE">licencën MIT</a>.</p></div>
+          </div>
+          <div>
+            <h3><span data-l="en" lang="en">Run it yourself</span><span data-l="sq" lang="sq">Ekzekutojeni vetë</span></h3>
+            <div class="codeblock">
+              <div class="code-head"><span>bash</span><button type="button" class="btn btn-small" data-copy="qs-bash"><span class="btn-label" data-i18n="copy.copy">Copy</span></button></div>
+              <pre class="code" tabindex="0"><code id="qs-bash">git clone https://github.com/eriksalihu/aes-cbc-vs-gcm.git
+cd aes-cbc-vs-gcm
+python -m venv .venv &amp;&amp; source .venv/bin/activate   # Windows: .venv\Scripts\activate
+pip install -e ".[dev]"
+pytest                                    # official vectors, behaviour, demos, benchmark
+python -m aes_compare demo all            # the four security demos
+python -m aes_compare bench --sizes 64,1024,1048576 --repeats 3 --out my-results
+python -m aes_compare plot --csv my-results/benchmark.csv --out my-results</code></pre>
+            </div>
+            <p><span data-l="en" lang="en">Using the library, with associated data:</span><span data-l="sq" lang="sq">Përdorimi i bibliotekës, me të dhëna shoqëruese:</span></p>
+            <div class="codeblock">
+              <div class="code-head"><span>python</span><button type="button" class="btn btn-small" data-copy="qs-python"><span class="btn-label" data-i18n="copy.copy">Copy</span></button></div>
+              <pre class="code" tabindex="0"><code id="qs-python">import os
+
+from aes_compare import AesGcm
+
+key = os.urandom(32)                             # AES-256 key: keep it secret
+scheme = AesGcm(key)
+header = b"student=1042"                         # authenticated, not encrypted
+blob = scheme.encrypt(b"grade: A", aad=header)   # nonce || ciphertext || tag
+assert scheme.decrypt(blob, aad=header) == b"grade: A"
+# A different header, or any changed byte in blob, raises cryptography.exceptions.InvalidTag.</code></pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <div class="wrap">
+        <p id="build-info" hidden></p>
+        <ul>
+          <li><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm"><span data-l="en" lang="en">Repository</span><span data-l="sq" lang="sq">Repozitori</span></a></li>
+          <li><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/blob/main/README.md">README (English)</a></li>
+          <li><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/blob/main/README.sq.md">README (Shqip)</a></li>
+          <li><a href="https://github.com/eriksalihu/aes-cbc-vs-gcm/blob/main/LICENSE"><span data-l="en" lang="en">MIT licence</span><span data-l="sq" lang="sq">Licenca MIT</span></a></li>
+        </ul>
+      </div>
+    </footer>
+  </body>
+</html>
