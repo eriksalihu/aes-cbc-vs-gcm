@@ -190,7 +190,7 @@ function initCompareCards() {
         dd.append(...[...row.cells[col].childNodes].map((n) => n.cloneNode(true)));
         list.append(dt, dd);
       }
-      cards.append(el('article', { class: `card scheme-card mode-${col}` }, el('h4', {}, header[col].textContent), list));
+      cards.append(el('article', { class: `card scheme-card mode-${col}` }, el('h3', {}, header[col].textContent), list));
     }
     table.closest('.table-wrap').after(cards);
   }
