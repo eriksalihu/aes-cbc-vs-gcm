@@ -1,0 +1,73 @@
+name: Pages
+
+# Builds the static site in web/, copies the committed benchmark results into it, runs the
+# browser-code tests and deploys to GitHub Pages. It also redeploys after every successful
+# Benchmark run, because the Benchmark commit is marked [skip ci] and made with GITHUB_TOKEN,
+# so it never triggers a push event.
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "web/**"
+      - "results/**"
+      - ".github/workflows/pages.yml"
+  workflow_run:
+    workflows: [Benchmark]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    name: Test and build the site
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+      - name: Test the browser code (official vectors, Python interop, demos)
+        working-directory: web
+        run: node --test
+      - name: Assemble the site
+        env:
+          SHA: ${{ github.sha }}
+          RUN_ID: ${{ github.run_id }}
+        run: |
+          mkdir -p _site/data
+          cp web/index.html web/404.html web/favicon.svg _site/
+          cp -R web/assets _site/
+          cp results/benchmark.json results/benchmark.csv results/benchmark.md \
+             results/environment.json results/openssl_speed.txt results/*.png _site/data/
+          printf '{"sha": "%s", "run_id": "%s", "built_at": "%s"}\n' \
+            "$SHA" "$RUN_ID" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > _site/data/build.json
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+  deploy:
+    name: Deploy to GitHub Pages
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy
+        id: deployment
+        uses: actions/deploy-pages@v5
