@@ -7,6 +7,7 @@ English | [Shqip](README.sq.md)
 [![CI](https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/ci.yml/badge.svg)](https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/ci.yml)
 [![Benchmark](https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/benchmark.yml/badge.svg)](https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/benchmark.yml)
 [![Security](https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/security.yml/badge.svg)](https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/security.yml)
+[![Pages](https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/pages.yml/badge.svg)](https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/pages.yml)
 [![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-3776AB)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -15,6 +16,11 @@ UBT. It implements AES-CBC, AES-CBC + HMAC-SHA256 (Encrypt-then-MAC) and AES-GCM
 [pyca/cryptography](https://cryptography.io/), rebuilds the CBC and GCM modes from scratch for
 teaching, attacks the weak constructions with reproducible demos, and benchmarks all of them
 in GitHub Actions. Every number below comes from a CI run linked in the text.
+
+**Live site:** <https://eriksalihu.github.io/aes-cbc-vs-gcm/> (English and Albanian). It charts the
+committed results and runs JavaScript ports of the four security demos and of the from-scratch
+modes in your browser with WebCrypto. CI checks the ports against the same official test vectors
+and against encryptions produced by this package.
 
 ## TL;DR
 
@@ -32,7 +38,7 @@ alongside it.
   a second pass over the data.
 - **Per-call overhead dominates small messages.** Encrypting 64 bytes takes 0.65 µs with
   GCM, 3.81 µs with CBC and 5.60 µs with CBC-HMAC, and at that size AES-128 and AES-256 differ
-  by less than 4%. Sixteen times more data (1 KiB) adds only 20–25% to the time.
+  by less than 4%. Sixteen times more data (1 KiB) adds only 20–26% to the time.
 - **Security:** a padding oracle recovered a 57-byte secret from AES-CBC with 8,875 oracle
   queries (138.7 per byte) and no key. AES-CBC-HMAC and AES-GCM rejected every tampered input
   in all four demos.
@@ -145,7 +151,8 @@ aes-cbc-vs-gcm/
 │   └── demos/             bit flipping, padding oracle, nonce reuse, tamper matrix
 ├── tests/                 pytest: official vectors, schemes, educational code, demos, benchmark
 ├── results/               written only by the Benchmark workflow
-└── .github/workflows/     ci.yml, benchmark.yml, security.yml
+├── web/                   the GitHub Pages site: HTML, CSS and JavaScript, no build step
+└── .github/workflows/     ci.yml, benchmark.yml, security.yml, pages.yml
 ```
 
 ## Quick start
@@ -202,11 +209,12 @@ assert scheme.decrypt(blob, aad=header) == b"grade: A"
 - **A fair benchmark.** The CBC wrapper pads only the final block and joins IV, ciphertext and
   tag in a single copy, so the comparison measures the modes rather than avoidable Python copies.
 - **Static analysis.** The [Security workflow](.github/workflows/security.yml) runs Semgrep's
-  `p/python` ruleset and CodeQL's `security-extended` queries on every push. The two
-  intentionally unauthenticated CBC calls in `cbc.py` are annotated inline with `# nosemgrep`
-  and a reason, and no rule is disabled globally. CodeQL flagged the two ECB calls that form the
-  single-block AES primitive in `educational/cbc_scratch.py`; both alerts were reviewed and
-  dismissed as "won't fix" with that reason.
+  `p/python` and `p/javascript` rulesets and CodeQL's `security-extended` queries (for the
+  package and for the site's JavaScript) on every push. The two intentionally unauthenticated
+  CBC calls in `cbc.py` are annotated inline with `# nosemgrep` and a reason, and no rule is
+  disabled globally. CodeQL flagged the two ECB calls that form the single-block AES primitive
+  in `educational/cbc_scratch.py`; both alerts were reviewed and dismissed as "won't fix" with
+  that reason.
 
 ## Methodology
 
@@ -356,14 +364,14 @@ parallel, while the HMAC-SHA256 pass is sequential.
 **H4. AES-256 is slower than AES-128.** Confirmed for large messages and invisible for small
 ones. For CBC encryption at 1 MiB, AES-256 reaches 0.746× of AES-128's throughput on the EPYC
 9V45 and 0.731× on the EPYC 7763, close to the round ratio 10/14 ≈ 0.714. For GCM the penalty is
-smaller (0.920× and 0.943×). At 64 B the ratio lies between 0.988 and 1.034 in run 2, so in a
-few small-message cells AES-256 measured *slightly faster* than AES-128 (by up to 3.4%, GCM
+smaller (0.920× and 0.943×). At 64 B the ratio lies between 0.984 and 1.033 in run 2, so in a
+few small-message cells AES-256 measured *slightly faster* than AES-128 (by up to 3.3%, GCM
 encryption at 64 B). That looks anomalous, so we ran the workflow a second time: in the other
 run the same cell went the other way (0.989). We therefore treat differences of a few percent at
 64 B as noise and do not try to explain them.
 
 **H5. For tiny messages, per-call overhead dominates.** Confirmed. Going from 64 B to 1 KiB
-(16× the data) adds only 21.5% (CBC), 24.6% (GCM) and 20.2% (CBC-HMAC) to the time per call on
+(16× the data) adds only 21.5% (CBC), 25.9% (GCM) and 20.1% (CBC-HMAC) to the time per call on
 the EPYC 9V45. The fixed cost differs by API: an `AesGcm` object holds one `AESGCM` context and
 each call is a single operation (0.65 µs at 64 B), while every CBC message builds a new
 `Cipher` context, because the IV is fixed when the context is created, plus a padder
