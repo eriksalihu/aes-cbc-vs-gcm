@@ -7,6 +7,7 @@
 [![CI](https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/ci.yml/badge.svg)](https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/ci.yml)
 [![Benchmark](https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/benchmark.yml/badge.svg)](https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/benchmark.yml)
 [![Security](https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/security.yml/badge.svg)](https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/security.yml)
+[![Pages](https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/pages.yml/badge.svg)](https://github.com/eriksalihu/aes-cbc-vs-gcm/actions/workflows/pages.yml)
 [![Python](https://img.shields.io/badge/python-3.12%20%7C%203.13%20%7C%203.14-3776AB)](pyproject.toml)
 [![License: MIT](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
@@ -17,6 +18,12 @@ qëllime mësimore, i sulmon konstruksionet e dobëta me demonstrime të riprodh
 gjitha në GitHub Actions. Çdo numër më poshtë vjen nga një ekzekutim i CI-së i lidhur në tekst.
 Numrat janë lënë në formatin anglez (presje për mijëshet, pikë për dhjetoret), njësoj si në
 skedarët e rezultateve.
+
+**Faqja në internet:** <https://eriksalihu.github.io/aes-cbc-vs-gcm/> (në anglisht dhe shqip). Ajo
+i paraqet me grafikë rezultatet e ruajtura në repozitor dhe ekzekuton në shfletuesin tuaj, me
+WebCrypto, versionet JavaScript të katër demonstrimeve të sigurisë dhe të mënyrave të shkruara nga
+e para. CI-ja i kontrollon këto versione me të njëjtët vektorë zyrtarë testimi dhe me enkriptime të
+prodhuara nga kjo paketë.
 
 ## Shkurtimisht
 
@@ -35,7 +42,7 @@ dytë në një AMD EPYC 7763.
 - **Te mesazhet e vogla dominon kostoja fikse e çdo thirrjeje.** Enkriptimi i 64 bajtëve zgjat
   0.65 µs me GCM, 3.81 µs me CBC dhe 5.60 µs me CBC-HMAC, dhe në këtë madhësi AES-128 dhe
   AES-256 ndryshojnë më pak se 4%. Gjashtëmbëdhjetë herë më shumë të dhëna (1 KiB) e rrisin
-  kohën vetëm me 20–25%.
+  kohën vetëm me 20–26%.
 - **Siguria:** sulmi me orakull të mbushjes rikuperoi një sekret 57-bajtësh nga AES-CBC me
   8,875 pyetje drejtuar orakullit (138.7 për bajt) dhe pa çelës. AES-CBC-HMAC dhe AES-GCM
   refuzuan çdo hyrje të manipuluar në të katër demonstrimet.
@@ -151,7 +158,8 @@ aes-cbc-vs-gcm/
 │   └── demos/             ndryshimi i biteve, orakulli i mbushjes, ripërdorimi i nonce-it, matrica e ndërhyrjeve
 ├── tests/                 pytest: vektorë zyrtarë testimi, skemat, kodi edukativ, demonstrimet, matjet
 ├── results/               shkruhet vetëm nga workflow-i Benchmark
-└── .github/workflows/     ci.yml, benchmark.yml, security.yml
+├── web/                   faqja për GitHub Pages: HTML, CSS dhe JavaScript, pa hap ndërtimi
+└── .github/workflows/     ci.yml, benchmark.yml, security.yml, pages.yml
 ```
 
 ## Fillimi i shpejtë
@@ -212,10 +220,11 @@ assert scheme.decrypt(blob, aad=header) == b"grade: A"
   dhe i bashkon IV-në, tekstin e shifruar dhe etiketën me një kopjim të vetëm, që krahasimi të
   matë mënyrat dhe jo kopjime të panevojshme në Python.
 - **Analizë statike.** [Workflow-i Security](.github/workflows/security.yml) ekzekuton në çdo
-  push grupin e rregullave `p/python` të Semgrep dhe pyetjet `security-extended` të CodeQL. Dy
-  thirrjet CBC qëllimisht të paautentikuara në `cbc.py` janë shënuar në rresht me `# nosemgrep`
-  dhe një arsye, dhe asnjë rregull nuk është çaktivizuar globalisht. CodeQL shënoi dy thirrjet
-  ECB që përbëjnë primitivin AES për një bllok të vetëm në `educational/cbc_scratch.py`; të dy
+  push grupet e rregullave `p/python` dhe `p/javascript` të Semgrep dhe pyetjet
+  `security-extended` të CodeQL (për paketën dhe për JavaScript-in e faqes). Dy thirrjet CBC
+  qëllimisht të paautentikuara në `cbc.py` janë shënuar në rresht me `# nosemgrep` dhe një
+  arsye, dhe asnjë rregull nuk është çaktivizuar globalisht. CodeQL shënoi dy thirrjet ECB që
+  përbëjnë primitivin AES për një bllok të vetëm në `educational/cbc_scratch.py`; të dy
   sinjalizimet u shqyrtuan dhe u mbyllën me arsyen "won't fix" për këtë shkak.
 
 ## Metodologjia
@@ -372,16 +381,16 @@ kalimi HMAC-SHA256 është sekuencial.
 **H4. AES-256 është më i ngadaltë se AES-128.** E konfirmuar për mesazhe të mëdha dhe e
 padukshme për të voglat. Për enkriptimin CBC në 1 MiB, AES-256 arrin 0.746× të shpejtësisë së
 AES-128 në EPYC 9V45 dhe 0.731× në EPYC 7763, afër raportit të raundeve 10/14 ≈ 0.714. Për GCM
-penaliteti është më i vogël (0.920× dhe 0.943×). Në 64 B raporti është mes 0.988 dhe 1.034 në
+penaliteti është më i vogël (0.920× dhe 0.943×). Në 64 B raporti është mes 0.984 dhe 1.033 në
 ekzekutimin 2, kështu që në disa qeliza me mesazhe të vogla AES-256 doli *pak më i shpejtë* se
-AES-128 (deri në 3.4%, enkriptimi GCM në 64 B). Kjo duket si anomali, ndaj e ekzekutuam
+AES-128 (deri në 3.3%, enkriptimi GCM në 64 B). Kjo duket si anomali, ndaj e ekzekutuam
 workflow-in edhe një herë: në ekzekutimin tjetër e njëjta qelizë doli në drejtimin e kundërt
 (0.989). Prandaj diferencat prej pak përqindësh në 64 B i trajtojmë si zhurmë dhe nuk
 përpiqemi t'i shpjegojmë.
 
 **H5. Për mesazhe shumë të vogla dominon kostoja fikse e thirrjes.** E konfirmuar. Kalimi nga
-64 B në 1 KiB (16× më shumë të dhëna) e rrit kohën për thirrje vetëm me 21.5% (CBC), 24.6%
-(GCM) dhe 20.2% (CBC-HMAC) në EPYC 9V45. Kostoja fikse ndryshon sipas API-së: një objekt
+64 B në 1 KiB (16× më shumë të dhëna) e rrit kohën për thirrje vetëm me 21.5% (CBC), 25.9%
+(GCM) dhe 20.1% (CBC-HMAC) në EPYC 9V45. Kostoja fikse ndryshon sipas API-së: një objekt
 `AesGcm` mban një kontekst të vetëm `AESGCM` dhe çdo thirrje është një operacion i vetëm
 (0.65 µs në 64 B), ndërsa çdo mesazh CBC ndërton një kontekst të ri `Cipher`, sepse IV-ja
 fiksohet kur krijohet konteksti, plus një objekt për mbushjen (3.81 µs). CBC-HMAC ndërton edhe
