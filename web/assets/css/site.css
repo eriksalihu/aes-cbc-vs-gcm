@@ -400,3 +400,6 @@ noscript img { max-width: 100%; height: auto; border-radius: var(--radius); marg
 .notfound { padding: clamp(60px, 15vh, 160px) 0; }
 #data-table td:not(:first-child), .chart-table td:not(:first-child) { white-space: nowrap; }
 .lab-stack { display: grid; gap: 24px; }
+.hbar-value { background: color-mix(in srgb, var(--surface) 88%, transparent); padding: 0 4px; border-radius: 4px; }
+thead th.num { white-space: normal; }
+.table-wrap tbody th[scope="row"], #two-runs tbody td:first-child, #data-table tbody td:first-child { min-width: 10.5em; }
