@@ -407,3 +407,7 @@ thead th.num { white-space: normal; }
 .method-note { margin: 12px 0; }
 .method-note summary { cursor: pointer; font-weight: 600; }
 .ratios ul { margin: 4px 0 12px; }
+input[type='range'] { min-height: 24px; }
+.th-sort { display: inline-flex; align-items: center; min-height: 24px; }
+.py .code-head { font: 600 .9rem/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); }
+.py .code-head .viz-caption { margin: 0; }
