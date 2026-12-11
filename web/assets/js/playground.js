@@ -129,9 +129,15 @@ export async function init(section, ctx) {
   const pyOnly = el('div', { class: 'pg-pyin', hidden: true });
 
   const spec = () => SCHEMES[state.scheme];
-  const say = (cls, text) => {
+  let lastSay = null; // { cls, key, vars } of the outcome shown, re-rendered on a language switch
+  const say = (cls, key, vars = {}) => {
+    lastSay = { cls, key, vars };
     outcome.className = `outcome ${cls}`;
-    outcome.textContent = text;
+    outcome.textContent = t(key, vars);
+  };
+  const unsay = () => {
+    lastSay = null;
+    outcome.textContent = '';
   };
   const region = (i) => {
     const s = spec();
@@ -146,7 +152,11 @@ export async function init(section, ctx) {
     } catch {
       key = null;
     }
-    if (!key || ![16, 32].includes(key.length)) throw new Error(t('pg.badKey', { got: key ? key.length : '?' }));
+    if (!key || ![16, 32].includes(key.length)) {
+      const error = new Error(t('pg.badKey', { got: key ? key.length : '?' }));
+      error.i18n = ['pg.badKey', { got: key ? key.length : '?' }];
+      throw error;
+    }
     return key;
   }
   const readAad = () => (spec().aad ? fromUtf8(aad.value) : new Uint8Array());
@@ -154,7 +164,7 @@ export async function init(section, ctx) {
     state.blob = null;
     state.original = null;
     state.flips.clear();
-    outcome.textContent = '';
+    unsay();
   };
 
   function drawBlob() {
@@ -183,7 +193,7 @@ export async function init(section, ctx) {
           state.blob[i] ^= 1 << state.bit;
           if (state.blob[i] === state.original[i]) state.flips.delete(i);
           else state.flips.add(i);
-          outcome.textContent = '';
+          unsay();
           drawBlob();
           blobBox.querySelector(`[data-i="${i}"]`)?.focus();
         },
@@ -238,6 +248,7 @@ export async function init(section, ctx) {
     pyHead.textContent = t('pg.py');
     pyCopy.firstChild.textContent = t('pg.copyPy');
     pyNote.textContent = t('pg.pyNote');
+    if (lastSay) say(lastSay.cls, lastSay.key, lastSay.vars);
     drawControls();
     drawBlob();
   }
@@ -259,10 +270,11 @@ export async function init(section, ctx) {
       state.blob = await (await spec().cls.create(state.key)).encrypt(state.plaintext, state.aad);
       state.original = state.blob.slice();
       state.flips.clear();
-      outcome.textContent = '';
+      unsay();
       drawBlob();
     } catch (e) {
-      say('bad', t('pg.error', { msg: e.message }));
+      if (e.i18n) say('bad', ...e.i18n);
+      else say('bad', 'pg.error', { msg: e.message });
     }
   });
   dec.addEventListener('click', async () => {
@@ -273,33 +285,33 @@ export async function init(section, ctx) {
         try {
           blob = hexToBytes(pyBlob.value.replace(/\s+/g, ''));
         } catch {
-          return say('bad', t('pg.badBlob'));
+          return say('bad', 'pg.badBlob');
         }
         aadBytes = readAad();
         expected = null;
       } else {
-        if (!state.blob) return say('', t('pg.encFirst'));
+        if (!state.blob) return say('', 'pg.encFirst');
         blob = state.blob;
         aadBytes = state.aad;
         expected = state.plaintext;
       }
     } catch (e) {
-      return say('bad', e.message);
+      return e.i18n ? say('bad', ...e.i18n) : say('bad', 'pg.error', { msg: e.message });
     }
     try {
       const out = await (await spec().cls.create(key)).decrypt(blob, aadBytes);
       const same = !expected || equal(out, expected);
-      say(same ? 'ok' : 'bad', t(same ? 'pg.ok' : 'pg.okChanged', { pt: pyRepr(out) }));
+      say(same ? 'ok' : 'bad', same ? 'pg.ok' : 'pg.okChanged', { pt: pyRepr(out) });
     } catch (e) {
-      if (e instanceof InvalidTag) say('ok', t('pg.invalid'));
-      else if (e instanceof PaddingError) say('warn', t('pg.padding'));
-      else say('bad', t('pg.error', { msg: e.message }));
+      if (e instanceof InvalidTag) say('ok', 'pg.invalid');
+      else if (e instanceof PaddingError) say('warn', 'pg.padding');
+      else say('bad', 'pg.error', { msg: e.message });
     }
   });
   resetBits.addEventListener('click', () => {
     if (state.original) state.blob = state.original.slice();
     state.flips.clear();
-    outcome.textContent = '';
+    unsay();
     drawBlob();
   });
   copyBlob.addEventListener('click', (e) => state.blob && copyText(bytesToHex(state.blob), e.currentTarget));
