@@ -234,9 +234,20 @@ function initPaddingOracle(box) {
       const plain = Array.from({ length: blocks }, () => new Array(16).fill(null));
       const counters = { queries: 0, done: 0, delay: 0, start: performance.now(), blockBase: 0 };
       const counterEls = { q: el('span', { class: 'num' }, '0'), b: el('span', { class: 'num' }, '–'), s: el('span', { class: 'num' }, '0.00') };
+      const head = el('div', {});
       const strips = el('div', { class: 'strips' });
       const explain = el('p', { class: 'explain mono small' });
       const after = el('div', {});
+      let lastByte = null; // the numbers behind the explain line, kept so a language switch can re-render it
+      const drawHead = () =>
+        mount(
+          head,
+          legend('recovered'),
+          el('dl', { class: 'counters' }, el('div', {}, el('dt', {}, t('po.queries')), el('dd', {}, counterEls.q)), el('div', {}, el('dt', {}, t('po.perByte')), el('dd', {}, counterEls.b)), el('div', {}, el('dt', {}, t('po.elapsed')), el('dd', {}, counterEls.s))),
+        );
+      const drawExplain = () => {
+        if (lastByte) explain.textContent = t('po.explain', lastByte);
+      };
       const drawStrips = () =>
         mount(
           strips,
@@ -255,15 +266,12 @@ function initPaddingOracle(box) {
         counterEls.b.textContent = counters.done ? (counters.queries / counters.done).toFixed(1) : '–';
         counterEls.s.textContent = ((performance.now() - counters.start - counters.delay) / 1000).toFixed(2);
       };
-      mount(
-        viz,
-        legend('recovered'),
-        el('dl', { class: 'counters' }, el('div', {}, el('dt', {}, t('po.queries')), el('dd', {}, counterEls.q)), el('div', {}, el('dt', {}, t('po.perByte')), el('dd', {}, counterEls.b)), el('div', {}, el('dt', {}, t('po.elapsed')), el('dd', {}, counterEls.s))),
-        strips,
-        explain,
-        after,
-      );
-      drawStrips();
+      mount(viz, head, strips, explain, after);
+      setRedraw(() => {
+        drawHead();
+        drawStrips();
+        drawExplain();
+      });
       status.textContent = '';
       try {
         const result = await withCapturedCbcBlob(PO_SECRET, (getBlob) =>
@@ -277,7 +285,8 @@ function initPaddingOracle(box) {
               counters.done += 1;
               const pad = 16 - j;
               const v = plain[block][j];
-              explain.textContent = t('po.explain', { b: block + 1, j, x: hex2(intermediate[j] ^ pad), p: hex2(pad), i: hex2(intermediate[j]), prev: block, c: hex2(prev[j]), v: hex2(v), ch: chr(v) });
+              lastByte = { b: block + 1, j, x: hex2(intermediate[j] ^ pad), p: hex2(pad), i: hex2(intermediate[j]), prev: block, c: hex2(prev[j]), v: hex2(v), ch: chr(v) };
+              drawExplain();
               drawStrips();
               drawCounters();
               if (speed === 'slow') {
@@ -303,7 +312,12 @@ function initPaddingOracle(box) {
             el('ul', { class: 'verdicts' }, Object.entries(result.signal).map(([name, n]) => el('li', { class: n ? 'bad' : 'ok' }, el('strong', {}, name), `: ${n} (${t(n ? 'po.leaks' : 'po.noSignal')})`))),
             el('p', { class: 'result-line' }, t('po.hmac', { q: result.cbcHmac.queries, n: result.cbcHmac.recoveredBytes })),
           );
-        setRedraw(() => { drawStrips(); drawAfter(); });
+        setRedraw(() => {
+          drawHead();
+          drawStrips();
+          drawExplain();
+          drawAfter();
+        });
         return formatPaddingOracle(result);
       } finally {
         stop.disabled = true;
