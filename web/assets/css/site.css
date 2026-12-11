@@ -404,3 +404,6 @@ noscript img { max-width: 100%; height: auto; border-radius: var(--radius); marg
 thead th.num { white-space: normal; }
 .table-wrap tbody th[scope="row"], #two-runs tbody td:first-child, #data-table tbody td:first-child { min-width: 10.5em; }
 .dec-block { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 10px; }
+.method-note { margin: 12px 0; }
+.method-note summary { cursor: pointer; font-weight: 600; }
+.ratios ul { margin: 4px 0 12px; }
